@@ -1,6 +1,6 @@
 // Scenen som både headsetet och spelare tvås skärm ritar: miljö, bana, bilar och effekter.
 import * as THREE from 'three';
-import { LIT, canvasTex } from './geo.js';
+import { LIT, SKEN, canvasTex } from './geo.js';
 import { Track } from './track.js';
 import { buildTrack, disposeTrack, DECK } from './trackmesh.js';
 import { buildEnv, buildDecor, ENVS, TABLE } from './env.js';
@@ -10,7 +10,7 @@ const cueTex = ['', 'SLÄPP', 'BROMSA', 'GASA'].map((t, i) => t && canvasTex(256
 
 export class Stage {
   constructor(canvas) {
-    const R = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const R = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     R.toneMapping = THREE.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false; R.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.scene = new THREE.Scene(); this.board = new THREE.Group(); this.board.position.y = TABLE; this.scene.add(this.board);
     this.sun = new THREE.DirectionalLight(); this.sun.castShadow = true; const c = this.sun.shadow.camera; c.left = -2.1; c.right = 2.1; c.top = 1.9; c.bottom = -1.9; c.near = 1; c.far = 12; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .004; this.sun.target.position.y = TABLE;
@@ -19,7 +19,7 @@ export class Stage {
     // Gnistor och damm
     const n = this.pn = 90; this.pv = [...Array(n)].map(() => ({ l: 0, x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0 })); this.pi = 0;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3).fill(-9), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    this.pts = new THREE.Points(g, new THREE.PointsMaterial({ size: .012, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); this.pts.frustumCulled = false; this.board.add(this.pts);
+    this.pts = new THREE.Points(g, new THREE.PointsMaterial({ size: .012, vertexColors: true, transparent: true, depthWrite: false, ...SKEN })); this.pts.frustumCulled = false; this.board.add(this.pts);
   }
   setEnv(id, night) {
     if (this.envKey === id + night) return; this.envKey = id + night; this.env?.dispose(); this.night = night; this.envId = id;

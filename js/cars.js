@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Builder, loft, canvasTex, mat4 } from './geo.js';
+import { SKEN, Builder, loft, canvasTex, mat4 } from './geo.js';
 import { CARS } from './sim.js';
 // Bilarna byggs i centimeter längs z (fram = +z) och skalas till meter. Skala ungefär 1:32.
 const DARK = '#16181b', RUB = '#141414', CHR = '#d9dde0';
@@ -94,7 +94,7 @@ export function makeCar(id, color, num = 1) {
   if (n.side) for (const s of [1, -1]) b.add('nr', p, '#fff', mat4(s * (n.side + .03), n.y, n.z, 0, s * Math.PI / 2)); else b.add('nr', p, '#fff', mat4(0, n.y + .42, n.z, n.rx, Math.PI));
   const body = b.build(), root = new THREE.Group(), tilt = new THREE.Group(); body.scale.setScalar(.0092); tilt.add(body); root.add(tilt);
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(.075, .165), new THREE.MeshBasicMaterial({ map: blob, transparent: true, opacity: .55, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = .0012; sh.renderOrder = 1; root.add(sh);
-  const glow = (c, x, y, z, s) => { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); g.position.set(x, y, z); g.scale.setScalar(s); g.visible = false; tilt.add(g); return g; };
+  const glow = (c, x, y, z, s) => { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, ...SKEN, depthWrite: false, transparent: true })); g.position.set(x, y, z); g.scale.setScalar(s); g.visible = false; tilt.add(g); return g; };
   const front = [glow('#fff1cf', .014, .016, .07, .05), glow('#fff1cf', -.014, .016, .07, .05)], rear = glow('#ff2a10', 0, .018, -.07, .06);
   // Ring under bilen som visar körhjälpens signal
   const ring = new THREE.Mesh(new THREE.RingGeometry(.082, .095, 40), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = .006; ring.visible = false; root.add(ring);

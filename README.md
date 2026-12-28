@@ -10,6 +10,9 @@ Ett bilbanespel för Meta Quest 2 som körs direkt i headsetets webbläsare. Ing
 
 I en loop måste bilen ha fart nog, annars faller den ner.
 
+## Banan i ditt eget rum
+Välj **Spela i ditt rum** i headsetet. Då syns ditt riktiga rum i stället för en miljö, och banan står på golvet eller i bordshöjd. Välj **Flytta banan** i menyn, eller håll in greppknappen när menyn är uppe och flytta handen. Greppa med båda händerna för att ändra storleken. Quest 2 visar rummet i svartvitt.
+
 ## iPad, telefon och dator
 Välj **Spela här på skärmen**. På pekskärm finns GAS och BROMS på skärmen, och två kan spela på samma iPad. På dator: W och S, eller piltangenterna. Knappen **Vy** (tangent V) byter mellan hela banan, bakifrån, inifrån bilen och tv-kamera.
 

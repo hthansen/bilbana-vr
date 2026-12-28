@@ -55,6 +55,8 @@ export function canvasTex(w, h, draw, { rep, srgb = true, aniso = 4 } = {}) {
 export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 // Billyktor och takstrålkastare räknas direkt i materialen, mycket billigare än riktiga ljuskällor på Quest 2
+// Sken som adderar ljus utan att göra bilden ogenomskinlig, annars blir det svarta rutor mot det riktiga rummet
+export const SKEN = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 export const LIT = {
   uHP: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uHD: { value: [new THREE.Vector3(1, 0, 0), new THREE.Vector3(1, 0, 0)] }, uHC: { value: [new THREE.Color(0), new THREE.Color(0)] },
   uLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 5, 0, .8)) }, uLC: { value: [0, 1, 2, 3].map(() => new THREE.Color(0)) },

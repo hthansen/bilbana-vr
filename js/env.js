@@ -7,6 +7,7 @@ export const ENVS = {
   gp: { name: 'Grand prix', text: 'Arena med läktare och publik', theme: { accent: '#ffc21a', road: '#6f7277' } },
   arbetsrum: { name: 'Arbetsrummet', text: 'Banan på arbetsbordet', theme: { accent: '#2f7fd0', road: '#75777a' } },
   arkad: { name: 'Arkadhallen', text: 'Neon, spelmaskiner och full fart', theme: { accent: '#ff3d9a', road: '#4b4d5c', kerb: ['#17d6d0', '#f4f4f0'], pillar: '#6a5cff' } },
+  rum: { name: 'Utan bakgrund', text: 'Banan i ditt eget rum', theme: { accent: '#ffc21a', road: '#6f7277' } },
 };
 const F = (s, w = 800, i = 'italic ') => `${i}${w} ${s}px 'Barlow Condensed', sans-serif`;
 const std = (o) => lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, ...o }));
@@ -191,7 +192,19 @@ const DECOR = {
     else { b.box('d', '#ece8ff', .07, .07, .07, x, .035, z, r()); b.cyl('dg', c[1], .012, .012, .003, x, .071, z, 0, 0, 12); }
   },
 };
+// Utan bakgrund. I headsetet syns det riktiga rummet, så `bak` döljs där. På en skärm är den en tom studio.
+function rum(night) {
+  const G = new THREE.Group(), bak = new THREE.Group(), c = night ? ['#3a4152', '#20242e'] : ['#dfe3e6', '#aeb6bc'];
+  bak.add(dome(canvasTex(16, 256, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, c[0]); l.addColorStop(.5, c[1]); l.addColorStop(1, c[1]); g.fillStyle = l; g.fillRect(0, 0, w, h); }), 20));
+  const golv = new THREE.Mesh(new THREE.CircleGeometry(19.9, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c[1] })); golv.position.y = TABLE - .004; bak.add(golv);
+  const sk = new THREE.Mesh(new THREE.PlaneGeometry(TW + .4, TD + .4).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: night ? .3 : .38, depthWrite: false })); sk.position.y = TABLE + .0008; sk.receiveShadow = true;
+  // Ram som visar hur stor plats banan får, syns bara när man bygger eller flyttar
+  const b = new Builder({ ram: glow() }), y = TABLE + .003; for (const s of [-1, 1]) { b.box('ram', '#ffc21a', TW, .004, .014, 0, y, s * TD / 2); b.box('ram', '#ffc21a', .014, .004, TD, s * TW / 2, y, 0); } const ram = b.build(); ram.visible = false;
+  G.add(bak, sk, ram);
+  return { G, bak, ram, up: [], sun: night ? ['#b9c6ea', .6, 1, 5, 1.4] : ['#fff8ee', 2.4, 1, 5, 1.4], hemi: night ? ['#7584a8', '#3a3846', .9] : ['#ffffff', '#b9b2a8', 1.5], lamps: [], decor: '', exp: 1 };
+}
 export function buildDecor(kind, T) {
+  if (!DECOR[kind]) return new THREE.Group();
   const b = new Builder({ d: lit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: false })), dg: glow() });
   for (const [x, z, s] of freeCells(T)) { const r = rng(s * 77 + 5); if (r() < .82) DECOR[kind](b, x, z, r); } const G = b.build({ cast: true, receive: true }); if (kind === 'gp') G.add(tufts(T)); return G;
 }
@@ -205,6 +218,6 @@ function tufts(T) { // grästuvor längs banan, ett enda ritanrop
   at.forEach(([x, z], i) => { im.setMatrixAt(i, mat4(x, .001, z, 0, r() * 6, 0, .7 + r() * .8)); im.setColorAt(i, c.setHSL(.24 + r() * .06, .5, .26 + r() * .14)); }); im.receiveShadow = true; im.frustumCulled = false; im.userData.extra = true; return im;
 }
 export function buildEnv(id, night) {
-  const e = { gp, arbetsrum, arkad }[id](night); LIT.uLC.value.forEach((c, i) => { const l = e.lamps[i]; if (l) { c.set(l[3]).multiplyScalar(l[4]); LIT.uLP.value[i].set(l[0], l[1], l[2], .72); } else c.setRGB(0, 0, 0); });
+  const e = { gp, arbetsrum, arkad, rum }[id](night); LIT.uLC.value.forEach((c, i) => { const l = e.lamps[i]; if (l) { c.set(l[3]).multiplyScalar(l[4]); LIT.uLP.value[i].set(l[0], l[1], l[2], .72); } else c.setRGB(0, 0, 0); });
   e.dispose = () => { e.G.removeFromParent(); e.G.traverse(o => { o.geometry?.dispose(); if (o.material) { if (!o.material.map?.userData.shared) o.material.map?.dispose(); o.material.bumpMap?.dispose(); o.material.dispose(); } }); }; return e;
 }

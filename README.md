@@ -25,7 +25,7 @@ Enheterna ska vara på samma wifi. Uppkopplingen går via den fria tjänsten Pee
 Uppför och nedför kan byggas flera efter varandra. I det egna rummet kan du under **Flytta banan** ange eller mäta höjden på en säng eller ett bord. Då bygger **Upp till sängen** backen åt dig, och banans topp hamnar på rätt höjd.
 
 ## Utveckling
-Ren JavaScript utan byggsteg. `python3 -m http.server` räcker för att köra lokalt, `npm test` kör testerna av fysik, banor och tävlingar.
+Ren JavaScript utan byggsteg. `python3 -m http.server` räcker för att köra lokalt, `npm test` kör testerna av fysik, banor och tävlingar. Kör `npm run version` före varje push, annars kan webbläsaren blanda gamla och nya filer.
 
 | Fil | Innehåll |
 | --- | --- |

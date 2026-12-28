@@ -1,1 +1,9 @@
-{"type":"module","private":true,"name":"bilbana-vr","scripts":{"test":"node test/sim.test.mjs"}}
+{
+  "type": "module",
+  "private": true,
+  "name": "bilbana-vr",
+  "scripts": {
+    "test": "node version.mjs --check && node test/sim.test.mjs",
+    "version": "node version.mjs"
+  }
+}

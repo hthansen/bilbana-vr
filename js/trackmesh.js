@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Builder, canvasTex, lit, rng, mat4 } from './geo.js';
-import { ROAD, LANE, LEVEL, LINE, CELL, GW, GH, PIECES } from './track.js';
+import { LANE, LINE, SIDES, PIECES } from './track.js';
 export const DECK = .009; // vägbanans höjd över bordet
 const asphalt = canvasTex(256, 256, (g, w, h) => {
   g.fillStyle = '#8d8f92'; g.fillRect(0, 0, w, h); const r = rng(3);
@@ -33,20 +33,20 @@ class Strip { // band längs banan mellan två sidlägen, med egna höjder
   }
 }
 export function buildTrack(T, theme) {
-  const G = new THREE.Group(), N = T.N, end = T.closed ? N : N - 1, W = ROAD / 2, road = new Strip(), paint = new Strip(), rail = new Strip(), slot = new Strip();
+  const G = new THREE.Group(), N = T.N, end = T.closed ? N : N - 1, ROAD = T.road, W = ROAD / 2, CELL = T.cell, GW = T.gw, GH = T.gh, lanes = SIDES.slice(0, T.n), road = new Strip(), paint = new Strip(), rail = new Strip(), slot = new Strip();
   if (end < 2) return G;
   const K = T.P.map((_, i) => { let m = 0; for (let j = -5; j <= 5; j++) m = Math.max(m, Math.abs(T.P[T.closed ? (i + j + N) % N : Math.max(0, Math.min(N - 1, i + j))].k)); return m; });
   const base = new THREE.Color(theme.road || '#6d7075'), tmp = new THREE.Color();
-  const shade = (p, k, o) => { const near = Math.exp(-Math.pow((Math.abs(o) - Math.abs(p.w) * LANE) / .014, 2)), kk = Math.min(1, K[k % N] / 5); return tmp.copy(base).multiplyScalar(1 - near * (.18 + .38 * kk)); };
-  const cuts = [-W, -.056, -LANE, -.024, 0, .024, LANE, .056, W];
-  for (let q = 0; q < 8; q++) road.add(T, 0, end, () => [cuts[q], DECK], () => [cuts[q + 1], DECK], shade, 2);
+  const shade = (p, k, o) => { const ao = Math.abs(o), lo = Math.abs(p.w) * LANE, near = Math.exp(-Math.pow((T.n > 2 && ao > lo * 2 ? ao - lo * 3 : ao - lo) / .014, 2)), kk = Math.min(1, K[k % N] / 5); return tmp.copy(base).multiplyScalar(1 - near * (.18 + .38 * kk)); };
+  const half = T.n > 2 ? [0, .024, LANE, .056, .104, .12, .136, W] : [0, .024, LANE, .056, W], cuts = [...half.slice(1).reverse().map(v => -v), ...half];
+  for (let q = 0; q < cuts.length - 1; q++) road.add(T, 0, end, () => [cuts[q], DECK], () => [cuts[q + 1], DECK], shade, 2);
   // Kantlinjer, sidor och undersida
   for (const s of [1, -1]) {
     paint.add(T, 0, end, () => [s * (W - .008), DECK + .0004], () => [s * (W - .0045), DECK + .0004], '#f2f2ee', 2);
-    paint.add(T, 0, end, () => [s * W, DECK], p => [s * W, p.lp ? Math.max(DECK - .014, -.001 - p.y) : p.y > .012 ? DECK - .014 : -.001 - p.y], '#2b2e33', 2);
+    paint.add(T, 0, end, () => [s * W, DECK], p => [s * W, p.lp ? Math.max(DECK - .014, -.001 - p.y) : p.y - p.gnd > .012 ? DECK - .014 : p.gnd - .001 - p.y], '#2b2e33', 2);
   }
   paint.add(T, 0, end, p => [-W, p.lp ? Math.max(DECK - .014, .0004 - p.y) : DECK - .014], p => [W, p.lp ? Math.max(DECK - .014, .0004 - p.y) : DECK - .014], (p, k) => p.lp ? (k / 8 & 1 ? theme.accent : '#eef0f1') : '#1c1e21', 2);
-  for (const sd of [1, -1]) {
+  for (const sd of lanes) {
     slot.add(T, 0, end, (p, f) => [sd * p.w * f * LANE - .0016, DECK + .0006], (p, f) => [sd * p.w * f * LANE + .0016, DECK + .0006], '#000', 2);
     for (const e of [1, -1]) rail.add(T, 0, end, (p, f) => [sd * p.w * f * LANE + e * .0062 - .0013, DECK + .0009], (p, f) => [sd * p.w * f * LANE + e * .0062 + .0013, DECK + .0009], '#fff', 2);
   }
@@ -58,16 +58,16 @@ export function buildTrack(T, theme) {
     for (const s of [1, -1]) for (let i = r.a; i < r.b; i += 3) paint.add(T, i, Math.min(r.b, i + 3), () => [s * W, DECK + .0002], () => [s * (W + .0085), DECK - .003], stripe(0, i), 3);
     const o = -r.s * (W + .012), h = .021;
     paint.add(T, r.a, r.b, () => [o, DECK + h], () => [o, DECK + h - .009], (p, k) => (k / 12 | 0) & 1 ? theme.accent : '#eef0f1', 2);
-    for (let i = r.a; i < r.b; i += 9) { const p = T.P[i], hh = p.y > .012 ? h + .012 : h + DECK; posts.box('paint', '#8b9096', .003, hh, .003, p.x - Math.sin(p.a) * o * 1.015, p.y + DECK + h - hh / 2, p.z + Math.cos(p.a) * o * 1.015, -p.a); }
+    for (let i = r.a; i < r.b; i += 9) { const p = T.P[i], hh = p.y - p.gnd > .012 ? h + .012 : h + DECK; posts.box('paint', '#8b9096', .003, hh, .003, p.x - Math.sin(p.a) * o * 1.015, p.y + DECK + h - hh / 2, p.z + Math.cos(p.a) * o * 1.015, -p.a); }
   }
   // Låga räcken på broar och ramper, samt pelare
-  const lower = new Set(); T.used.forEach((_, c) => { if (c.endsWith(',0')) lower.add(c.slice(0, -2)); });
+  const lower = new Map(); T.used.forEach((_, c) => { const [x, z, l] = c.split(','), q = x + ',' + z; lower.set(q, Math.min(lower.get(q) ?? 99, +l)); });
   let last = -99;
   for (let i = 0; i < end; i++) {
-    const p = T.P[i]; if (p.y < .02 || p.lp) continue;
-    if (i - last < 13) continue; last = i;
+    const p = T.P[i]; if (p.y - p.gnd < .02 || p.lp) continue;
+    if (i - last < 13 + p.y * 14) continue; last = i;
     for (const s of [1, -1]) { const x = p.x - Math.sin(p.a) * s * W * .8, z = p.z + Math.cos(p.a) * s * W * .8, c = Math.round(x / CELL + (GW - 1) / 2) + ',' + Math.round(z / CELL + (GH - 1) / 2), pc = T.pieces.find(q => i >= q.i0 && i < q.i1);
-      if (PIECES[pc.k].up || !lower.has(c)) posts.cyl('paint', theme.pillar || '#c9ccd0', .005, .007, p.y - .004, x, p.y / 2 - .001, z, 0, 0, 8); }
+      if (!(lower.get(c) < Math.floor(p.y / T.lh - .02))) posts.cyl('paint', theme.pillar || '#c9ccd0', .005 + p.y * .003, .007 + p.y * .006, p.y - .004, x, p.y / 2 - .001, z, 0, 0, 8); }
   }
   for (const pc of T.pieces) if (PIECES[pc.k].loop) { // stativ som håller loopen
     const P = T.P.slice(pc.i0, pc.i1), at = t => P.reduce((a, b) => Math.abs(b.lp - t) < Math.abs(a.lp - t) ? b : a), m = [at(.25), at(.5), at(.75)], top = m[1], h = top.y + .03, sd = Math.sign(PIECES[pc.k].r);
@@ -75,7 +75,7 @@ export function buildTrack(T, theme) {
   }
   for (const pc of T.pieces) if (pc.st.lv || PIECES[pc.k].up || PIECES[pc.k].loop) for (const s of [1, -1]) paint.add(T, pc.i0, Math.min(end, pc.i1), () => [s * (W + .001), DECK + .012], () => [s * (W + .001), DECK + .007], theme.accent, 3);
   // Mjuk kontaktskugga där banan möter bordet
-  { const P = [], U = [], I = []; for (const s of [1, -1]) for (let i = 0; i < end; i += 2) { const a = T.P[i], b = T.P[Math.min(i + 2, end) % N]; if (a.lp || b.lp) continue; const hi = Math.max(0, 1 - a.y / .09); if (hi <= 0) continue; const n = P.length / 3, wd = .022 + a.y * .35; for (const p of [a, b]) for (const [o, v] of [[W - .004, 1 - (1 - hi) * .5], [W + wd, 0]]) { P.push(p.x + p.r[0] * s * o, .0035, p.z + p.r[2] * s * o); U.push(.5, v); } I.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
+  { const P = [], U = [], I = []; for (const s of [1, -1]) for (let i = 0; i < end; i += 2) { const a = T.P[i], b = T.P[Math.min(i + 2, end) % N]; if (a.lp || b.lp) continue; const ay = a.y - a.gnd, hi = Math.max(0, 1 - ay / .09); if (hi <= 0) continue; const n = P.length / 3, wd = .022 + ay * .35; for (const p of [a, b]) for (const [o, v] of [[W - .004, 1 - (1 - hi) * .5], [W + wd, 0]]) { P.push(p.x + p.r[0] * s * o, p.gnd + .0035, p.z + p.r[2] * s * o); U.push(.5, v); } I.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); const m = new THREE.Mesh(g, aoMat); m.renderOrder = 1; m.userData.noShadow = true; G.add(m); }
   G.add(road.mesh(M.road), paint.mesh(M.paint), rail.mesh(M.rail, false), slot.mesh(M.slot, false));
   // Mållinje och startport
@@ -94,5 +94,5 @@ export function disposeTrack(g) { g.removeFromParent(); g.traverse(o => o.geomet
 
 // Lediga rutor där miljön kan ställa dekor
 export function freeCells(T) {
-  const o = []; for (let x = 0; x < GW; x++) for (let z = 0; z < GH; z++) if (!T.used.has(`${x},${z},0`) && !T.used.has(`${x},${z},1`)) o.push([(x - (GW - 1) / 2) * CELL, (z - (GH - 1) / 2) * CELL, x * 31 + z * 7]); return o;
+  const o = []; const { gw, gh, cell } = T; for (let x = 0; x < gw; x++) for (let z = 0; z < gh; z++) if (![0, 1, 2, 3].some(l => T.used.has(`${x},${z},${l}`))) o.push([(x - (gw - 1) / 2) * cell, (z - (gh - 1) / 2) * cell, x * 31 + z * 7]); return o;
 }

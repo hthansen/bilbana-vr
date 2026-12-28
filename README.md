@@ -16,10 +16,13 @@ Välj **Spela i ditt rum** i headsetet. Då syns ditt riktiga rum i stället fö
 ## iPad, telefon och dator
 Välj **Spela här på skärmen**. På pekskärm finns GAS och BROMS på skärmen, och två kan spela på samma iPad. På dator: W och S, eller piltangenterna. Knappen **Vy** (tangent V) byter mellan hela banan, bakifrån, inifrån bilen och tv-kamera.
 
-## Två spelare
-Välj **Två** i menyn. Spelare 1 har headsetet och ena kontrollen, spelare 2 har den andra.
-Spelare 2 öppnar samma adress på en dator eller platta och skriver koden som syns i headsetet. Skärmen visar spelare 2:s egen bil och om den leder.
-Båda enheterna ska vara på samma wifi. Uppkopplingen går via den fria tjänsten PeerJS, sedan skickas läget direkt mellan enheterna.
+## Två till fyra spelare
+Välj antal spelare i menyn. Spelare 1 har headsetet. Spelare 2 kan köra med den andra handkontrollen eller med en egen telefon, spelare 3 och 4 kör med telefon, iPad eller dator.
+Öppna samma adress på telefonen, skriv koden som visas i headsetet och välj **Kör en bil**. Koden är alltid densamma och telefonen minns den. Var och en väljer bil, färg och körhjälp på sin egen skärm. **Bara titta** visar loppet utan att köra.
+Enheterna ska vara på samma wifi. Uppkopplingen går via den fria tjänsten PeerJS, sedan skickas läget direkt mellan enheterna. Med tre eller fyra bilar får banan fyra spår.
+
+## Backar, säng och bord
+Uppför och nedför kan byggas flera efter varandra. I det egna rummet kan du under **Flytta banan** ange eller mäta höjden på en säng eller ett bord. Då bygger **Upp till sängen** backen åt dig, och banans topp hamnar på rätt höjd.
 
 ## Utveckling
 Ren JavaScript utan byggsteg. `python3 -m http.server` räcker för att köra lokalt, `npm test` kör testerna av fysik, banor och tävlingar.

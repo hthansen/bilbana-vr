@@ -213,7 +213,7 @@ function tufts(T) { // grästuvor längs banan, ett enda ritanrop
   for (let i = 0; i < 5; i++) { const a = i * 2.51, x = Math.cos(a) * .004, z = Math.sin(a) * .004, w = .0016, h = .009 + (i % 3) * .003, n = i * 3; P.push(x - Math.sin(a) * w, 0, z + Math.cos(a) * w, x + Math.sin(a) * w, 0, z - Math.cos(a) * w, x * 2, h, z * 2); C.push(.5, .62, .4, .5, .62, .4, .95, 1, .75); N.push(0, 1, 0, 0, 1, 0, 0, 1, 0); I.push(n, n + 1, n + 2); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I);
   const near = (x, z) => { let m = 9; for (let i = 0; i < T.N; i += 4) { const p = T.P[i]; m = Math.min(m, (p.x - x) ** 2 + (p.z - z) ** 2); } return Math.sqrt(m); };
-  for (let i = 0; i < 9000 && at.length < 3200; i++) { const x = (r() - .5) * (TW - .06), z = (r() - .5) * (TD - .06), d = near(x, z); if (d > .118 && r() < Math.exp(-(d - .118) * 4) + .12) at.push([x, z]); }
+  for (let i = 0; i < 9000 && at.length < 3200; i++) { const x = (r() - .5) * (TW - .06) / T.k, z = (r() - .5) * (TD - .06) / T.k, d = near(x, z), e = T.road / 2 + .032; if (d > e && r() < Math.exp(-(d - e) * 4) + .12) at.push([x, z]); }
   const im = new THREE.InstancedMesh(g, lit(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), at.length), c = new THREE.Color();
   at.forEach(([x, z], i) => { im.setMatrixAt(i, mat4(x, .001, z, 0, r() * 6, 0, .7 + r() * .8)); im.setColorAt(i, c.setHSL(.24 + r() * .06, .5, .26 + r() * .14)); }); im.receiveShadow = true; im.frustumCulled = false; im.userData.extra = true; return im;
 }

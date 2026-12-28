@@ -1,5 +1,5 @@
 // Fysik och tävlingslogik. Ingen grafik här, så allt kan testas i Node.
-import { LINE, LANE } from './track.js';
+import { LINE, SIDES } from './track.js';
 
 export const CARS = [
   { id: 'pilen', name: 'Pilen', kind: 'Formelbil', acc: 3.5, top: 3.1, grip: 5.6, brake: 6.2, color: '#d8232a' },
@@ -14,20 +14,22 @@ export const ASSISTS = [
   { id: 'signal', name: 'Signal', text: 'Du får veta när du ska släppa' },
   { id: 'off', name: 'Ingen hjälp', text: 'Du sköter allt själv' },
 ];
+// Besked till föraren: 1-3 är körhjälpens signal, 4-6 är omdömet efter en sväng
+export const NOTES = ['', 'SLÄPP', 'BROMSA', 'GASA', 'PERFEKT!', 'FÖR LÅNGSAMT', 'FÖR FORT'];
 export const LOOP_V = .8;               // under den här farten faller bilen när den hänger upp och ned
 const COAST = 1.3, OFF_TIME = 2.2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 export class Race {
-  // drivers: [{car, assist, human, skill, name}] – ett eller två stycken. Förare 0 startar i innerspåret (+1).
+  // drivers: [{car, assist, human, skill, name}] – ett till fyra stycken. Förare 0 startar i spår +1.
   constructor(track, drivers, laps, rnd = Math.random) {
     this.track = track; this.laps = laps; this.time = 0; this.rnd = rnd; this.events = []; this.over = false; this.running = false;
     this.cars = drivers.map((dr, i) => {
-      const c = dr.car, side = dr.side || (i ? -1 : 1), car = {
+      const c = dr.car, side = dr.side || SIDES[i], car = {
         dr, c, i, side, d: LINE - .085, v: 0, slide: 0, stress: 0, slip: 0, state: 'run', offT: 0, laps: 0, lapStart: 0, lapTimes: [], best: 0, finish: 0,
-        thr: 0, brk: 0, cue: 0, crashes: 0, blunder: 0, nextBlunder: 4 + rnd() * 10, lim: {},
+        thr: 0, brk: 0, cue: 0, crashes: 0, note: 0, noteT: 0, turn: null, blunder: 0, nextBlunder: 4 + rnd() * 10, lim: {},
       };
-      for (const s of [1, -1]) car.lim[s] = { coast: track.limits(s, c.grip * .9, COAST * 1.5), brake: track.limits(s, c.grip * .84, c.brake * .72), max: track.limits(s, c.grip, 99) };
+      for (const s of [side, -side]) car.lim[s] = { coast: track.limits(s, c.grip * .9, COAST * 1.5), brake: track.limits(s, c.grip * .84, c.brake * .72), max: track.limits(s, c.grip, 99) };
       return car;
     });
   }
@@ -36,6 +38,7 @@ export class Race {
   order() {
     return [...this.cars].sort((a, b) => (a.finish || 1e9) - (b.finish || 1e9) || b.d - a.d);
   }
+  behind(car) { const a = this.order()[0]; return a === car ? 0 : a.finish && car.finish ? car.finish - a.finish : Math.max(0, a.d - car.d) / Math.max(1, (a.v + car.v) / 2 || 1); } // sekunder efter ledaren
   gap() { // sekunder mellan ettan och tvåan
     if (this.cars.length < 2) return 0; const [a, b] = this.order();
     if (a.finish && b.finish) return b.finish - a.finish;
@@ -48,12 +51,18 @@ export class Race {
     const f = (.74 + .25 * sk) * (car.blunder ? 1 + .22 * (1.1 - sk) : 1), p = this.track.P[i], t = Math.max(lim.brake[i] * f, p.lp && p.lp < .7 ? 1.6 : 0);
     return car.v > t * 1.03 ? [0, 1] : [clamp((t - car.v) * 6, 0, 1), 0];
   }
+  // Omdöme när svängen är slut: för fort om bakvagnen släppte, för långsamt om det fanns mycket fart kvar att ta ut
+  judge(car, dt, q, lim, i) {
+    const t = car.turn; if (Math.abs(q.k) > .7 && !q.lp) { const m = t || (car.turn = { n: 0, s: 0, top: 0, gap: 0, d: car.d }); m.gap = 0; m.n += dt; m.s += dt * Math.min(1.1, car.v / lim.brake[i]); m.top = Math.max(m.top, car.slip); return; }
+    if (!t || (t.gap += car.v * dt) < .05) return; car.turn = null; if (car.d - t.d < .2) return;
+    car.note = t.top > 1.02 ? 6 : t.s / t.n < .84 ? 5 : 4; car.noteT = 1.2; this.events.push({ t: 'turn', i: car.i, r: car.note });
+  }
   step(dt, inputs) {
     if (this.over) return; if (this.running) this.time += dt;
     const T = this.track, q = this._q || (this._q = {});
     for (const car of this.cars) {
       const { c, dr } = car; let [thr, brk] = inputs[car.i] || [0, 0];
-      T.pose(car.d, car.side, q); const lim = car.lim[q.lane], i = q.i;
+      T.pose(car.d, car.side, q); const lim = car.lim[q.lane], i = q.i; if (car.note && (car.noteT -= dt) <= 0) car.note = 0;
       if (car.state === 'off') {
         car.offT += dt; car.v = 0; car.thr = thr; car.cue = 0;
         if (car.offT > OFF_TIME) { car.state = 'run'; car.slide = car.stress = car.slip = 0; this.events.push({ t: 'back', i: car.i }); }
@@ -85,10 +94,11 @@ export class Race {
       car.slide += (clamp((car.slip - .55) * 1.1, 0, .95) * -Math.sign(q.k) - car.slide) * Math.min(1, dt * 11);
       if (car.slip > 1) car.stress += (car.slip - 1) * 9 * dt + dt * .6; else car.stress = Math.max(0, car.stress - dt * 2.5);
       if (q.lp && ((q.u[1] < -.1 && car.v < LOOP_V) || (q.u[1] < .5 && car.v < .45))) car.stress += dt * 14;
+      if (dr.human && !car.finish) this.judge(car, dt, q, lim, i);
       car.d += car.v * dt / Math.max(.3, 1 - q.k * q.o);
       if (car.finish && q.lp) car.stress = 0;
       if (car.stress > 1 && !car.finish) {
-        car.state = 'off'; car.offT = 0; car.crashes++; car.off = { v: car.v, dir: -Math.sign(q.k) || 1, d: car.d }; car.v = 0;
+        car.state = 'off'; car.offT = 0; car.crashes++; if (!q.lp) { car.note = 6; car.noteT = 2; } car.turn = null; car.off = { v: car.v, dir: -Math.sign(q.k) || 1, d: car.d }; car.v = 0;
         const loop = q.lp && T.loopAt(car.d); if (loop) { car.off.v = .25; car.d = Math.max(LINE - .085, car.d + loop.to - .3); } // ny ansats före loopen
         this.events.push({ t: 'off', i: car.i }); continue;
       }
@@ -101,8 +111,8 @@ export class Race {
       }
     }
     // I spårbytet korsas spåren: den som ligger bakom får lämna plats
-    if (this.cars.length > 1) {
-      const [a, b] = this.cars; let g = (a.d - b.d) % T.L; if (g > T.L / 2) g -= T.L; if (g < -T.L / 2) g += T.L;
+    for (let m = 0; m < this.cars.length; m++) for (let o = m + 1; o < this.cars.length; o++) {
+      const a = this.cars[m], b = this.cars[o]; let g = (a.d - b.d) % T.L; if (g > T.L / 2) g -= T.L; if (g < -T.L / 2) g += T.L;
       if (Math.abs(g) < .15 && a.state === 'run' && b.state === 'run') {
         const back = g < 0 ? a : b, front = g < 0 ? b : a; T.pose(back.d, back.side, q);
         if (Math.abs(q.w) < .85 && back.v > front.v * .8) { if (back.v - front.v > .25) this.events.push({ t: 'bump', i: back.i }); back.v = front.v * .8; }

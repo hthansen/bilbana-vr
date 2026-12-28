@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bilbana VR, skärm för spelare 2</title>
+<title>Bilbana VR, kör med din telefon</title>
 <link rel="icon" href="icon.svg"><link rel="stylesheet" href="css.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <style>
@@ -14,8 +14,20 @@ body{--me:#35c6ff}#hud{position:fixed;inset:0;pointer-events:none;display:flex;f
 #board{align-self:center;margin:auto;background:#0b2830;border-radius:22px;padding:26px 38px;min-width:min(620px,92vw)}#board h2{font:italic 800 clamp(40px,6vw,74px)/1 'Barlow Condensed',sans-serif;margin:0 0 14px}#board div{display:flex;justify-content:space-between;gap:30px;font-size:clamp(22px,2.6vw,32px);padding:6px 0}.s0{color:#ffc21a}.s1{color:#35c6ff}
 #join{position:fixed;inset:0;background:#0b2830;display:grid;place-content:center;padding:24px}#join p{max-width:32em;margin:0 0 20px}#tools{position:fixed;right:clamp(10px,2vw,28px);top:clamp(10px,2vw,28px);display:flex;flex-direction:column;gap:8px}#tools button{font-size:18px;min-height:44px;padding:8px 16px}
 @media(max-width:760px){#tools{top:auto;bottom:150px}#nums{gap:18px}}
-#cue{top:auto;bottom:clamp(10px,2vw,28px);font-size:30px}
+#cue{top:auto;bottom:clamp(10px,2vw,28px)}
 @media(max-width:900px){#cue{bottom:auto;top:clamp(140px,24vw,200px);left:10px;transform:none}}
+.s2{color:#7be05a}.s3{color:#ff7ad1}
+/* Förare: gas och broms nere i hörnen, siffrorna små uppe till vänster */
+body.kor{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.kor #map,.kor #nums div:nth-child(2){display:none}.kor #low{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top))}.kor .box{padding:6px 16px 8px}.kor .box b{font-size:30px}.kor #nums{gap:18px;font-size:17px}
+.kor #pos{padding:5px 22px 8px;min-width:0;border-top-width:6px}.kor #pos b{font-size:clamp(26px,4.4vw,50px)}.kor #pos span{font-size:clamp(16px,1.9vw,22px)}
+.kor #tools{top:max(10px,env(safe-area-inset-top));bottom:auto;right:max(10px,env(safe-area-inset-right))}.kor #ljud,.kor #full{display:none}.kor #cue{top:clamp(92px,13vw,128px);bottom:auto;left:50%;transform:translateX(-50%)}
+.kor .pad i{background:var(--me)}.kor .pad.br i{background:#ff5a4a}
+@media(max-width:700px){.kor #hud{padding-top:76px}.kor #cue{top:166px}}
+#garage{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100vw - 20px));background:#0b2830;border-radius:22px;padding:14px 18px 16px;border-top:8px solid var(--me);z-index:2}
+#garage .r{display:flex;gap:8px;align-items:center;margin-top:10px}#garage button{padding:8px 12px;min-height:48px;flex:1}#garage #bil{flex:4;text-align:center;font:italic 800 34px/1 'Barlow Condensed',sans-serif}#garage #bil small{display:block;font:600 17px/1.2 'Barlow Condensed',sans-serif;color:#a9c6cb;margin-top:4px}
+#garage .on{background:#f6ecd2;color:#0b2028}#farg button{min-height:40px;padding:0;border-radius:10px}#farg .on{outline:4px solid #fbf7ec;outline-offset:-7px;background:var(--f)}#info{color:#ffc21a;margin:0}#info:empty{display:none}
+#f button:not(.go){min-height:72px}
 </style>
 </head>
 <body>
@@ -27,7 +39,9 @@ body{--me:#35c6ff}#hud{position:fixed;inset:0;pointer-events:none;display:flex;f
 </div>
 <div id="cue" hidden></div>
 <div id="tools" hidden><button id="vy">Vy: Bakifrån</button><button id="full">Helskärm</button><button id="ljud">Ljud på</button></div>
-<div id="join"><h1>Spelare 2</h1><p id="msg" role="status">Skriv koden som syns i headsetet.</p><form id="f"><div class="row"><input id="kod" aria-label="Kod" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off"><button class="go">Anslut</button></div></form></div>
+<div id="pads" data-n="1" hidden><div class="hand h0"><div class="pad br" data-p="0" data-k="1"><i></i><span>BROMS</span></div><div class="pad" data-p="0" data-k="0"><i></i><span>GAS</span></div></div></div>
+<div id="garage" hidden><p id="info" role="status"></p><div class="r" style="margin:0"><button id="fore" aria-label="Förra bilen">‹</button><div id="bil"></div><button id="nasta" aria-label="Nästa bil">›</button></div><div class="r" id="farg"></div><div class="r" id="hjalp"></div></div>
+<div id="join"><h1>Kör med</h1><p id="msg" role="status">Skriv koden som visas i headsetet. Be den som har det på sig att läsa upp den.</p><form id="f"><div class="row"><input id="kod" aria-label="Kod" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off"></div><div class="row"><button class="go" value="kor">Kör en bil</button><button value="titta">Bara titta</button></div></form></div>
 <script type="module" src="js/screen.js"></script>
 </body>
 </html>

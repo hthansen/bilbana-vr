@@ -2,7 +2,7 @@
 import { CARS, simulate } from './sim.js';
 const NAMES = ['Alma Rask', 'Bosse Kurva', 'Greta Gas', 'Nils Broms', 'Svea Sladd', 'Tage Turbo', 'Ylva Varv', 'Otto Spår'];
 export const MODES = {
-  lopp: { name: 'Snabblopp', text: 'Ett lopp, två bilar' },
+  lopp: { name: 'Snabblopp', text: 'Ett lopp, en till fyra bilar' },
   cup: { name: 'Cup', text: 'Åtta förare, förloraren åker ut' },
   gp: { name: 'Grand prix', text: 'Flera banor, poäng efter varje' },
   mini: { name: 'Miniturnering', text: 'Fyra förare, alla möter alla' },
@@ -16,9 +16,9 @@ export class Champ {
     const n = mode === 'mini' ? 4 : 8, names = [...NAMES].sort(() => rnd() - .5);
     this.drivers = [...Array(n)].map((_, i) => humans[i] ? { ...humans[i], human: true, slot: i, id: i, pts: 0, wins: 0, time: 0 } :
       { id: i, name: names[i], human: false, car: CARS[(i * 5 + 2) % CARS.length], skill: Math.min(1, SK[level] + (rnd() - .5) * .22), pts: 0, wins: 0, time: 0 });
-    if (mode === 'cup') { // människorna hamnar i var sin halva och kan mötas i finalen
+    if (mode === 'cup') { // människorna hamnar så långt från varandra som möjligt
       const ai = this.drivers.filter(d => !humans[d.id]), h = this.drivers.filter(d => humans[d.id]);
-      const o = [h[0], ai.shift(), ai.shift(), ai.shift(), h[1] || ai.shift(), ai.shift(), ai.shift(), ai.shift()];
+      const o = [h[0], ai.shift(), h[2] || ai.shift(), ai.shift(), h[1] || ai.shift(), ai.shift(), h[3] || ai.shift(), ai.shift()];
       this.bracket = [o]; this.heats = pairs(o);
     } else if (mode === 'mini') this.heats = [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]].map(([a, b]) => [this.drivers[a], this.drivers[b]]).sort((a, b) => 0);
     else this.gpRound();

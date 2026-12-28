@@ -32,6 +32,14 @@ for (const mode of ['cup', 'gp', 'mini']) for (const nh of [1, 2]) {
   assert(c.done && c.champion.id === 0, mode); console.log(mode, nh, 'spelare:', n, 'heat, vinnare', c.champion.name);
   if (mode === 'cup' && nh === 2) assert.equal(n, 5);
 }
+// Fyra bilar på fyra spår: autobroms klarar alla banor, och ingen hoppar mellan spåren
+for (const p of PRESETS) { const T4 = new Track({ ...p, n: 4 }), r = run(T4, [0, 1, 2, 3].map(i => ({ car: CARS[i], assist: 'auto', human: true })), 3, () => [[1, 0], [1, 0], [1, 0], [1, 0]]); assert(r.over && r.cars.every(c => !c.crashes && c.laps === 3), p.name + ' med fyra bilar'); assert.equal(new Set(r.cars.map(c => c.side)).size, 4); }
+// Upp på sängen och ner igen
+{ const d = { x: 4, z: 8, d: 0, g: 1, p: 'ssUUuu', lh: .12, b: 1 }, q = complete(d, 3000); assert(q !== null, 'ska gå att bygga klart från sängen'); d.p += q; assert(analyse(d).closed); console.log('säng', d.p); const T5 = new Track(d); assert(T5.P.some(p => p.gnd > .9)); for (let i = 1; i < T5.N; i++) assert(Math.abs(T5.P[i].y - T5.P[i - 1].y) < .014);
+  for (const assist of ['auto', 'signal']) for (const c of CARS) { const r = run(T5, [{ car: c, assist, human: true }], 3, r => { const q = r.cars[0].cue; return [assist === 'auto' ? [1, 0] : [q ? 0 : 1, q === 2 ? 1 : 0]]; }); assert(r.over && !r.cars[0].crashes, 'sängen ' + assist + ' ' + c.name); } }
+// Omdömet efter en sväng
+{ const T6 = new Track(PRESETS[0]), judge = f => { const n = {}; const r = new Race(T6, [{ car: CARS[0], assist: 'off', human: true }], 5, rnd); r.start(); while (!r.over && r.time < 90) { const k = r.cars[0], q = T6.pose(k.d, k.side), t = k.lim[q.lane].brake[q.i] * f; r.step(1 / 72, [k.v > t ? [0, 1] : [1, 0]]); for (const e of r.events.splice(0)) if (e.t === 'turn') n[e.r] = (n[e.r] || 0) + 1; } return n; };
+  const slow = judge(.7), good = judge(1), fast = judge(1.13); console.log('svängar långsam/lagom/fort', slow, good, fast); assert(slow[5] && !slow[4] && !slow[6]); assert(good[4] && !good[5] && !good[6]); assert(fast[6]); }
 for (let i = 0; i < 40; i++) assert(analyse(randomTrack(rnd)).closed);
 assert.equal(complete({ x: 2, z: 5, d: 0, p: 'sssss' }) !== null, true);
 console.log('Alla test gick igenom');

@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { PRESETS, Track, analyse, complete, randomTrack } from '../js/track.js';
+import { CARS, Race, simulate } from '../js/sim.js';
+import { Champ } from '../js/champ.js';
+let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const run = (T, dr, laps, inp, max = 400) => { const r = new Race(T, dr, laps, rnd); r.start(); while (!r.over && r.time < max) r.step(1 / 72, inp(r)); return r; };
+for (const p of PRESETS) {
+  assert(analyse(p).closed, p.name + ' är inte sluten'); const T = new Track(p);
+  for (const side of [1, -1]) { let a = T.pose(0, side), last = { ...a }; for (let d = 0; d < 2 * T.L; d += .005) { T.pose(d, side, a); assert(Math.hypot(a.x - last.x, a.z - last.z, a.y - last.y) < .012, p.name + ' hopp vid ' + d); Object.assign(last, a); } }
+  const row = [];
+  for (const c of CARS) {
+    const auto = run(T, [1, 2].map(() => ({ car: c, assist: 'auto', human: true })), 5, () => [[1, 0], [1, 0]]);
+    assert.equal(auto.cars[0].crashes + auto.cars[1].crashes, 0, `${p.name}/${c.name}: autobroms ska aldrig köra av`); assert(auto.over && auto.time < 120);
+    const off = run(T, [{ car: c, assist: 'off', human: true }], 3, () => [[1, 0]]); assert(off.cars[0].crashes > 0, `${p.name}/${c.name}: full gas måste ge avåkning`);
+    // Den som följer signalen (släpper vid 1, bromsar vid 2) ska klara sig
+    const sig = run(T, [{ car: c, assist: 'signal', human: true }], 3, r => { const q = r.cars[0].cue; return [[q ? 0 : 1, q === 2 ? 1 : 0]]; }); assert.equal(sig.cars[0].crashes, 0, `${p.name}/${c.name}: signalen kom för sent`);
+    // Skicklig förare utan hjälp ska kunna slå autobromsen
+    const pro = run(T, [{ car: c, assist: 'off', human: true }], 5, r => { const k = r.cars[0], q = T.pose(k.d, k.side), t = k.lim[q.lane].brake[q.i] * 1.055; return [k.v > t ? [0, 1] : [1, 0]]; });
+    row.push([auto.cars[0].best, pro.cars[0].best, off.cars[0].best || 0, pro.cars[0].crashes].map(v => +v.toFixed(2)).join('/'));
+  }
+  console.log(p.name.padEnd(13), T.L.toFixed(1) + 'm', T.odd ? 'byter' : '     ', 'auto/proffs/fullgas/avåkn', row.join('  '));
+}
+const T = new Track(PRESETS[1]);
+for (const sk of [.35, .62, .9, 1]) { const r = simulate(T, [{ car: CARS[0], skill: sk }], 20, rnd).cars[0]; console.log('dator', sk, 'snitt', (r.finish / 20).toFixed(2), 'bäst', r.best.toFixed(2), 'avåkn', r.crashes); }
+for (const mode of ['cup', 'gp', 'mini']) for (const nh of [1, 2]) {
+  const hum = [0, 1].slice(0, nh).map(i => ({ name: 'S' + i, car: CARS[i] })), c = new Champ(mode, hum, 1, PRESETS.slice(0, 3), 3, rnd), mk = d => new Track(d); let n = 0, h;
+  while ((h = c.next(mk))) { assert(h.length === 2); n++; c.report(h, h.map(d => d.human ? 8 + d.id : 25), mk); assert(n < 20); }
+  assert(c.done && c.champion.id === 0, mode); console.log(mode, nh, 'spelare:', n, 'heat, vinnare', c.champion.name);
+  if (mode === 'cup' && nh === 2) assert.equal(n, 5);
+}
+for (let i = 0; i < 40; i++) assert(analyse(randomTrack(rnd)).closed);
+assert.equal(complete({ x: 2, z: 5, d: 0, p: 'sssss' }) !== null, true);
+console.log('Alla test gick igenom');

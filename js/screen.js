@@ -56,7 +56,7 @@ function sendInput(now) { // gas och broms ungefär 30 gånger i sekunden medan 
 addEventListener('keydown', e => { keys[e.code] = true; }); addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 const COLORS = ['#d8232a', '#ff7a1a', '#f2b705', '#1f8a4c', '#12a5a0', '#1d5bd1', '#6a3fc4', '#e86a92', '#e9e4d4', '#25282d'], hello = () => ({ id, drive, car: my.car, color: my.color, assist: my.assist }), changed = () => { keep(); garage(); net?.hi(); };
 function garage() { // välj bil, färg och körhjälp på den egna skärmen
-  const c = CARS[my.car] || CARS[0], n = document.createElement('small'); n.textContent = c.kind; $('bil').replaceChildren(c.name, n); $('info').textContent = drive && info && slot < 0 ? 'Alla platser är tagna. Be den som har headsetet att välja fler spelare.' : '';
+  const c = CARS[my.car] || CARS[0], n = document.createElement('small'); n.textContent = `${c.kind}, ${my.car + 1} av ${CARS.length}`; $('bil').replaceChildren(c.name, n); $('info').textContent = drive && info && slot < 0 ? 'Alla platser är tagna. Be den som har headsetet att välja fler spelare.' : '';
   $('farg').replaceChildren(...COLORS.map(k => { const b = document.createElement('button'); b.style.background = k; b.style.setProperty('--f', k); b.className = (my.color || c.color) === k ? 'on' : ''; b.setAttribute('aria-label', 'Färg ' + k); b.onclick = () => { my.color = k; changed(); }; return b; }));
   $('hjalp').replaceChildren(...ASSISTS.map(a => { const b = document.createElement('button'); b.textContent = a.name; b.className = my.assist === a.id ? 'on' : ''; b.onclick = () => { my.assist = a.id; changed(); }; return b; }));
 }

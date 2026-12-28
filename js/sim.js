@@ -8,6 +8,12 @@ export const CARS = [
   { id: 'grusvargen', name: 'Grusvargen', kind: 'Rallybil', acc: 3.9, top: 2.7, grip: 5.5, brake: 6.4, color: '#1f8a4c' },
   { id: 'kulan', name: 'Kulan', kind: 'Racer från 60-talet', acc: 3.0, top: 2.9, grip: 5.9, brake: 5.6, color: '#e9e4d4' },
   { id: 'raggarn', name: 'Raggarn', kind: 'Cruiser från 50-talet', acc: 3.7, top: 3.2, grip: 4.7, brake: 5.2, color: '#e86a92' },
+  { id: 'neonet', name: 'Neonet', kind: 'Framtidens elbil', acc: 4.0, top: 3.15, grip: 5.2, brake: 5.6, color: '#12a5a0' },
+  { id: 'polisen', name: 'Polisen', kind: 'Polisbil med blåljus', acc: 3.4, top: 3.15, grip: 5.2, brake: 6.3, color: '#e9e4d4' },
+  { id: 'bubblan', name: 'Bubblan', kind: 'Liten rund folkbil', acc: 3.6, top: 2.65, grip: 5.8, brake: 6.0, color: '#ff7a1a' },
+  { id: 'titan', name: 'Titan', kind: 'Monstertruck', acc: 4.1, top: 2.75, grip: 5.0, brake: 5.8, color: '#6a3fc4' },
+  { id: 'dundret', name: 'Dundret', kind: 'Racinglastbil', acc: 3.3, top: 2.95, grip: 5.3, brake: 6.5, color: '#1d5bd1' },
+  { id: 'eldkastaren', name: 'Eldkastaren', kind: 'Hot rod med öppen motor', acc: 3.95, top: 3.25, grip: 4.75, brake: 5.3, color: '#25282d' },
 ];
 export const ASSISTS = [
   { id: 'auto', name: 'Autobroms', text: 'Bilen bromsar själv före kurvorna' },

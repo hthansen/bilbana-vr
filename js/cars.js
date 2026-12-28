@@ -78,6 +78,55 @@ const BUILD = {
     arches(b, 2.7, [4.7, -4.5], 1.35); wheels4(b, 2.45, 4.7, -4.5, 1.3, .85, CHR, 8); for (const s of [1, -1]) for (const z of [4.7, -4.5]) b.add('matt', new THREE.TorusGeometry(.98, .11, 6, 22), '#f3efe4', mat4(s * 2.86, 1.3, z, 0, Math.PI / 2));
     return { y: 1.25, z: 0, s: .95, side: 2.89 };
   },
+  neonet(b, c) {
+    b.add('lack', loft([{ z: 7, w: 2.1, y0: .4, y1: .75, r: 5 }, { z: 6, w: 2.7, y0: .35, y1: 1.25, r: 5 }, { z: 3.4, w: 2.95, y0: .32, y1: 1.8, r: 4 }, { z: 0, w: 2.7, y0: .32, y1: 1.85, r: 4 }, { z: -3.6, w: 3, y0: .35, y1: 2.2, r: 4 }, { z: -6.2, w: 2.85, y0: .6, y1: 2.15, r: 5 }, { z: -7, w: 2.5, y0: 1, y1: 1.9, r: 6 }], 26), c);
+    b.add('glas', loft([{ z: 4, w: 1.2, y0: 1.2, y1: 1.6 }, { z: 1.8, w: 1.8, y0: 1.3, y1: 2.75, r: 2.6 }, { z: -.6, w: 1.75, y0: 1.3, y1: 3.0, r: 2.6 }, { z: -3.4, w: 1.4, y0: 1.3, y1: 2.65, r: 2.6 }, { z: -6, w: .8, y0: 1.3, y1: 2.05 }], 22), '#fff');
+    b.box('lack', c, .14, .5, 4.4, 0, 2.55, -4.2, 0, -.12); b.rbox('matt', DARK, 5.2, .12, 1, .05, 0, .36, 6.7); b.rbox('lack', '#15181c', 5.4, .1, .9, .05, 0, 2.75, -6.7);
+    for (const s of [1, -1]) { b.box('matt', DARK, .12, .6, .3, s * 1.9, 2.45, -6.5); b.box('sken', '#6ffcf2', .06, .09, 6.4, s * 2.86, 1.05, -.2); b.box('sken', '#eafffd', 1.5, .1, .12, s * 1.45, 1.12, 6.42, s * .28); b.add('matt', loft([{ z: 1.4, w: .3, y0: .7, y1: 1.3 }, { z: -1.8, w: .5, y0: .7, y1: 1.75 }], 10), '#0c0d0f', mat4(s * 2.55)); }
+    b.box('sken', '#ff2b46', 4.6, .12, .1, 0, 1.75, -7.02); arches(b, 2.82, [4.4, -4.3], 1.45); wheels4(b, 2.48, 4.4, -4.3, 1.3, 1, '#2f3a40', 9); for (const s of [1, -1]) for (const z of [4.4, -4.3]) b.add('sken', new THREE.TorusGeometry(.9, .035, 6, 26), '#6ffcf2', mat4(s * 3.02, 1.3, z, 0, Math.PI / 2));
+    return { y: 1.55, z: 4.9, s: 1.4, rx: -1.35 };
+  },
+  polisen(b, c) {
+    b.add('lack', loft([{ z: 6.9, w: 2.4, y0: .6, y1: 1.6, r: 7 }, { z: 6.2, w: 2.7, y0: .5, y1: 2, r: 7 }, { z: 2.6, w: 2.75, y0: .48, y1: 2.3, r: 7 }, { z: -3, w: 2.75, y0: .48, y1: 2.4, r: 7 }, { z: -6.4, w: 2.65, y0: .6, y1: 2.3, r: 7 }, { z: -7, w: 2.4, y0: .8, y1: 2, r: 7 }], 24), c);
+    b.add('glas', loft([{ z: 2.9, w: 2.1, y0: 2, y1: 2.3, r: 5 }, { z: 1.1, w: 2.05, y0: 2, y1: 3.65, r: 4.4 }, { z: -2.4, w: 2, y0: 2, y1: 3.75, r: 4.4 }, { z: -4.7, w: 2, y0: 2, y1: 2.5, r: 5 }], 22), '#fff'); b.add('lack', loft([{ z: 1, w: 1.8, y0: 3.4, y1: 3.88, r: 5 }, { z: -2.5, w: 1.8, y0: 3.4, y1: 3.97, r: 5 }], 14), c);
+    for (const s of [1, -1]) { b.box('lack', '#1d4fc0', .05, .6, 9.4, s * 2.74, 1.55, -.2); for (let i = 0; i < 9; i++) b.box('lack', i & 1 ? '#1d4fc0' : '#ffe14a', .06, .32, 1.04, s * 2.745, 1.1, -4.4 + i * 1.04); b.rbox('lack', c, .5, .4, .4, .1, s * 2.65, 2.75, 1.8); b.box('glas', '#111', .06, .9, .1, s * 1.98, 2.9, -.7); }
+    b.rbox('matt', DARK, 3.4, .16, .7, .06, 0, 4.0, -.6); b.rbox('bla', '#fff', 1.35, .36, .55, .12, 1, 4.24, -.6); b.rbox('bla2', '#fff', 1.35, .36, .55, .12, -1, 4.24, -.6); b.rbox('metall', CHR, .5, .24, .5, .08, 0, 4.2, -.6);
+    b.rbox('matt', DARK, 3.2, .7, .3, .1, 0, 1.2, 6.8); b.box('metall', '#333', 2.6, .1, .3, 0, 1.6, 7.0); for (const s of [1, -1]) b.box('metall', '#333', .12, 1.1, .3, s * 1, 1.2, 7.02);
+    arches(b, 2.62, [4.4, -4.3], 1.45); wheels4(b, 2.36, 4.4, -4.3, 1.3, .92, CHR, 5); lamps(b, 1.95, 1.65, 6.6, .5, .26, .35, -6.95, 1.75, .9, .4);
+    return { y: 2.38, z: 4.3, s: 1.5, rx: -1.53 };
+  },
+  bubblan(b, c) {
+    b.add('lack', loft([{ z: 5.9, w: 1.1, y0: .8, y1: 1.4 }, { z: 5.2, w: 1.7, y0: .7, y1: 2.1, r: 2.6 }, { z: 2.8, w: 2, y0: .65, y1: 2.75, r: 2.8 }, { z: 0, w: 2.15, y0: .65, y1: 2.8, r: 4 }, { z: -3, w: 2.1, y0: .65, y1: 3, r: 2.8 }, { z: -5.2, w: 1.5, y0: .7, y1: 2.1, r: 2.5 }, { z: -6, w: .9, y0: .9, y1: 1.4 }], 26), c);
+    b.add('glas', loft([{ z: 2.6, w: 1.75, y0: 2.3, y1: 2.7 }, { z: 1.7, w: 1.9, y0: 2.3, y1: 3.95, r: 3 }, { z: -.6, w: 1.92, y0: 2.3, y1: 4.4, r: 3 }, { z: -2.9, w: 1.7, y0: 2.3, y1: 3.7, r: 2.6 }, { z: -4.4, w: 1.2, y0: 2, y1: 2.5 }], 24), '#fff');
+    b.add('lack', loft([{ z: 1.6, w: 1.55, y0: 3.7, y1: 4.15, r: 3 }, { z: -.6, w: 1.62, y0: 3.9, y1: 4.55, r: 3 }, { z: -2.8, w: 1.4, y0: 3.3, y1: 3.88, r: 2.6 }, { z: -4.6, w: 1.0, y0: 2, y1: 2.6 }], 18), c);
+    for (const s of [1, -1]) { b.box('lack', c, .16, 1.5, .28, s * 1.86, 3.05, -.7); for (const z of [3.7, -3.6]) b.add('lack', loft([{ z: 1.75, w: .3, y0: .7, y1: 1.1 }, { z: 1, w: .75, y0: .8, y1: 2.25, r: 2.6 }, { z: -.4, w: .8, y0: .8, y1: 2.5, r: 2.6 }, { z: -1.8, w: .4, y0: .7, y1: 1.2 }], 14), c, mat4(s * 2.05, 0, z)); b.rbox('matt', DARK, .55, .2, 4, .08, s * 2.2, .85, 0); b.ball('fram', '#fff', .52, s * 1.95, 1.95, 5.15, 1, 1, .5); b.add('metall', new THREE.TorusGeometry(.52, .07, 6, 20), CHR, mat4(s * 1.95, 1.95, 5.2)); b.ball('bak', '#ff2a1c', .3, s * 1.85, 1.7, -5.25, 1, 1.3, .6); b.cyl('metall', CHR, .1, .1, .7, s * .6, .75, -6.1, Math.PI / 2, 0, 8); }
+    b.rbox('metall', CHR, 4.3, .3, .3, .12, 0, 1.05, 6.05); b.rbox('metall', CHR, 4.2, .3, .3, .12, 0, 1.1, -6.15); b.box('metall', CHR, .1, .06, 2.6, 0, 2.5, 4, 0, .33); b.rbox('matt', '#8a5a2c', 2.6, .1, 2.4, .05, 0, 4.62, -.7); b.rbox('matt', '#a33b2a', 1.7, .6, 1.2, .15, .2, 4.95, -.6);
+    wheels4(b, 2.15, 3.6, -3.7, 1.2, .72, CHR, 8); return { y: 1.55, z: 0, s: 1.25, side: 2.14 };
+  },
+  titan(b, c) {
+    b.add('lack', loft([{ z: 6.2, w: 2.2, y0: 2.5, y1: 3.6, r: 7 }, { z: 5.6, w: 2.4, y0: 2.4, y1: 4.05, r: 7 }, { z: 2.2, w: 2.4, y0: 2.4, y1: 4.3, r: 7 }, { z: -1.8, w: 2.4, y0: 2.4, y1: 4.3, r: 8 }, { z: -6, w: 2.4, y0: 2.4, y1: 4.2, r: 8 }], 24), c);
+    b.add('glas', loft([{ z: 2.4, w: 1.95, y0: 4, y1: 4.3, r: 6 }, { z: 1.3, w: 1.9, y0: 4, y1: 5.55, r: 5 }, { z: -1.4, w: 1.9, y0: 4, y1: 5.6, r: 5 }, { z: -1.7, w: 1.9, y0: 4, y1: 4.4, r: 6 }], 18), '#fff'); b.add('lack', loft([{ z: 1.2, w: 1.75, y0: 5.3, y1: 5.78, r: 6 }, { z: -1.45, w: 1.75, y0: 5.3, y1: 5.82, r: 6 }], 14), c);
+    b.box('matt', '#0c0c0d', 4, .1, 3.7, 0, 4.24, -3.9); b.add('metall', new THREE.TorusGeometry(1.75, .11, 6, 16, Math.PI), CHR, mat4(0, 4.1, -2.1)); for (let i = 0; i < 4; i++) { b.cyl('metall', CHR, .3, .26, .24, -1.05 + i * .7, 6.05, -1.9, Math.PI / 2); b.ball('fram', '#fff', .26, -1.05 + i * .7, 6.05, -1.76, 1, 1, .4); }
+    for (const s of [1, -1]) { b.add('lack', loft([{ z: 4.6, w: .06, y0: 2.9, y1: 3.1 }, { z: 2, w: .06, y0: 2.6, y1: 3.7 }, { z: -4.6, w: .06, y0: 3, y1: 3.3 }], 8), '#ffc21a', mat4(s * 2.38)); b.add('lack', new THREE.ConeGeometry(.3, 2.2, 4), '#ff5a1a', mat4(s * 2.4, 3.1, -3.6, -Math.PI / 2)); for (const z of [4.1, -4.1]) { b.cyl('metall', '#ffc21a', .13, .13, 2.1, s * 1.3, 2.1, z + .5, .3, s * .35, 8); b.cyl('metall', CHR, .13, .13, 2.1, s * 1.3, 2.1, z - .5, -.3, s * .35, 8); } }
+    b.box('matt', '#2a2d31', 1.4, .4, 9.6, 0, 2.1, 0); for (const z of [4.1, -4.1]) b.cyl('matt', '#2a2d31', .3, .3, 4.6, 0, 1.75, z, 0, Math.PI / 2, 10); b.rbox('metall', CHR, 4.4, .5, .4, .15, 0, 2.55, 6.35); b.box('matt', '#0c0c0d', 2.4, .8, .1, 0, 3.35, 6.13);
+    wheels4(b, 2.35, 4.1, -4.1, 1.95, 1.35, '#ffc21a', 6); for (const s of [1, -1]) for (const z of [4.1, -4.1]) for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7; b.box('matt', RUB, 1.3, .3, .34, s * 2.35, 1.95 + Math.cos(a) * 1.93, z + Math.sin(a) * 1.93, 0, a); }
+    lamps(b, 1.7, 3.45, 6.02, .42, .32, .3, -6.05, 3.4, .4, .8); return { y: 4.32, z: 4, s: 1.5, rx: -1.5 };
+  },
+  dundret(b, c) {
+    b.rbox('lack', c, 5.2, 4.1, 4.6, .55, 0, 3.55, 4); b.rbox('lack', c, 4.7, 1.1, 3.4, .4, 0, 5.85, 3.2, 0, -.14); b.rbox('glas', '#fff', 4.6, 1.5, .3, .12, 0, 4.45, 6.22, 0, -.04); b.rbox('matt', '#0c0c0d', 3.8, 1.35, .2, .1, 0, 2.5, 6.28); for (let i = 0; i < 4; i++) b.box('metall', CHR, 3.6, .08, .1, 0, 2.05 + i * .3, 6.4);
+    b.rbox('lack', '#ffffff', 5.4, 1.1, .7, .2, 0, 1.15, 6.25); b.box('matt', '#24272b', 2, .5, 11, 0, 1.6, -1); b.rbox('lack', c, 4.8, .5, 5.4, .2, 0, 2.35, -3.6); b.cyl('metall', '#3a3e44', .9, 1, .3, 0, 2.75, -3.6, 0, 0, 20);
+    for (const s of [1, -1]) { b.rbox('glas', '#fff', .1, 1.2, 1.7, .05, s * 2.58, 4.5, 4.4); b.box('lack', '#ffffff', .04, .5, 4.1, s * 2.61, 3.1, 4); b.cyl('metall', CHR, .26, .26, 4.6, s * 2.2, 4.4, 1.2, 0, 0, 12); b.cyl('metall', '#444', .2, .2, .2, s * 2.2, 6.75, 1.2, 0, 0, 10); b.rbox('metall', CHR, .7, .9, 2.6, .3, s * 2.2, 1.55, .2); b.rbox('lack', c, .3, 1, .5, .1, s * 2.95, 4.6, 5.9); b.box('lack', c, .1, 1.5, 1.2, s * 2.2, 3.5, -6); b.rbox('lack', c, 1.15, .24, 3, .1, s * 2.25, 2.85, -4.1); }
+    b.rbox('lack', '#ffffff', 4.6, .16, 1.2, .06, 0, 4.3, -6); for (let i = 0; i < 4; i++) b.ball('fram', '#fff', .26, -1.5 + i, 6.55, 4.7, 1, 1, .5);
+    wheels4(b, 2.3, 4.2, -4.1, 1.4, 1.05, CHR, 8, 1.4, 1.35); lamps(b, 2, 1.2, 6.62, .42, .26, .12, -6.5, 1.8, .7, .4); return { y: 3.3, z: 3.2, s: 1.5, side: 2.64 };
+  },
+  eldkastaren(b, c) {
+    b.add('lack', loft([{ z: 1.6, w: 1.75, y0: .8, y1: 2.6, r: 7 }, { z: -.4, w: 1.95, y0: .75, y1: 2.8, r: 7 }, { z: -4.2, w: 1.95, y0: .8, y1: 2.8, r: 6 }, { z: -5.6, w: 1.6, y0: 1.1, y1: 2.3, r: 4 }], 24), c); b.add('glas', loft([{ z: 1.2, w: 1.65, y0: 2.4, y1: 2.8, r: 6 }, { z: .8, w: 1.65, y0: 2.4, y1: 3.75, r: 5 }, { z: -2.8, w: 1.6, y0: 2.4, y1: 3.8, r: 5 }, { z: -3.6, w: 1.6, y0: 2.4, y1: 2.8, r: 6 }], 20), '#fff');
+    b.add('lack', loft([{ z: .75, w: 1.5, y0: 3.5, y1: 3.95, r: 5 }, { z: -2.85, w: 1.5, y0: 3.5, y1: 4, r: 5 }], 14), c); b.box('matt', '#1c1e21', 1.9, .4, 8, 0, .85, 2.4);
+    b.rbox('metall', '#8d949a', 1.5, 1.3, 2.7, .15, 0, 1.75, 3.4); b.rbox('metall', CHR, 1.1, .6, 1.7, .12, 0, 2.7, 3.4); b.rbox('lack', '#d8232a', 1.25, .5, 1.1, .1, 0, 3.25, 3.4); b.box('matt', '#050505', 1.05, .28, .06, 0, 3.27, 3.97);
+    b.rbox('metall', CHR, 1.9, 1.9, .3, .12, 0, 1.95, 5.5); b.box('matt', '#0c0c0d', 1.5, 1.5, .1, 0, 1.95, 5.64);
+    for (const s of [1, -1]) { for (let i = 0; i < 4; i++) b.cyl('metall', CHR, .13, .13, 1.1, s * 1.15, 2, 2.4 + i * .62, .25, s * -.95, 8); b.cyl('metall', CHR, .17, .17, 5, s * 1.75, 1.15, 1, Math.PI / 2, 0, 10); [['#ff7a1a', .5, 2.9, 1.3], ['#ffc21a', .32, 2.1, 1.65]].forEach(([k, h, l, y]) => { b.add('lack', loft([{ z: 1.5, w: .05, y0: y, y1: y + h * 1.7 }, { z: 1.5 - l * .6, w: .05, y0: y + .15, y1: y + h * 1.5 }, { z: 1.4 - l * 1.4, w: .04, y0: y + .5, y1: y + .62 }], 8), k, mat4(s * 1.93)); }); b.cyl('metall', CHR, .09, .09, 2, s * 1.4, 1.15, 5.1, 0, Math.PI / 2, 8); b.cyl('metall', CHR, .42, .28, .6, s * 1.5, 2.2, 5.35, Math.PI / 2); b.ball('fram', '#fff', .38, s * 1.5, 2.2, 5.65, 1, 1, .4); b.ball('bak', '#ff2a1c', .28, s * 1.25, 1.7, -5.55, 1, 1, .5); wheel(b, s * 2.1, 5.1, 1.1, .6, CHR, 5); wheel(b, s * 2.35, -3.7, 1.6, 1.3, CHR, 5); }
+    return { y: 2, z: -2.3, s: 1.15, side: 1.98 };
+  },
 };
 const blob = canvasTex(64, 128, (g, w, h) => { g.filter = 'blur(7px)'; g.fillStyle = '#000'; g.fillRect(13, 13, w - 26, h - 26); });
 const glowTex = canvasTex(64, 64, (g, w) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
@@ -86,7 +135,7 @@ export function makeCar(id, color, num = 1) {
   const spec = CARS.find(c => c.id === id) || CARS[0], M = {
     lack: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .42, metalness: .3, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.35 }), matt: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }),
     metall: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .55 }), glas: new THREE.MeshStandardMaterial({ color: '#0b1116', roughness: .06, metalness: .4, envMapIntensity: 1.6, side: THREE.DoubleSide }),
-    fram: new THREE.MeshBasicMaterial({ color: '#c9d0d6' }), bak: new THREE.MeshBasicMaterial({ color: '#7a120d' }),
+    fram: new THREE.MeshBasicMaterial({ color: '#c9d0d6' }), bak: new THREE.MeshBasicMaterial({ color: '#7a120d' }), sken: new THREE.MeshBasicMaterial({ vertexColors: true }), bla: new THREE.MeshBasicMaterial({ color: '#1a3fae' }), bla2: new THREE.MeshBasicMaterial({ color: '#1a3fae' }),
   };
   const b = new Builder(M), n = BUILD[spec.id](b, color || spec.color), nt = canvasTex(128, 128, g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.fillStyle = '#111'; g.font = "italic 800 92px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.fillText(num, 60, 97); });
   M.nr = new THREE.MeshStandardMaterial({ map: nt, transparent: true, roughness: .4, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -110,6 +159,7 @@ export function makeCockpit(color) {
   const w = new Builder(M); w.add('matt', new THREE.TorusGeometry(.62, .085, 8, 28), '#0f1012', mat4()); w.box('matt', '#2a2d31', 1.15, .12, .06, 0, 0, 0); w.box('matt', '#2a2d31', .12, .6, .06, 0, -.3, 0); w.box('glow', '#ffc21a', .1, .1, .1, 0, .62, 0); const wh = w.build(); wh.position.set(0, 1.98, 1.05); wh.rotation.x = .25; g.add(wh); g.scale.setScalar(.0092); g.userData = { wheel: wh, M }; return g;
 }
 export function carLights(car, night, brake) {
+  if (car.userData.spec.id === 'polisen') { const t = performance.now() / 130 | 0, M = car.userData.M; M.bla.color.set(t % 6 < 3 && t & 1 ? '#7fb4ff' : '#1336a8'); M.bla2.color.set(t % 6 > 2 && t & 1 ? '#7fb4ff' : '#1336a8'); }
   const u = car.userData; for (const g of u.front) g.visible = night; u.rear.visible = night || brake; u.rear.scale.setScalar(brake ? .09 : .045);
   u.M.fram.color.set(night ? '#fffbe8' : '#c9d0d6'); u.M.bak.color.set(brake ? '#ff4a2a' : night ? '#d3200f' : '#7a120d');
 }

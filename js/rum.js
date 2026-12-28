@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { TABLE, TW, TD } from './env.js';
 const UP = new THREE.Vector3(0, 1, 0), E = new THREE.Euler(), A = new THREE.Vector3(), B = new THREE.Vector3(), H = new THREE.Vector3(), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const yawOf = q => E.setFromQuaternion(q, 'YXZ').y;
-export const MIN = .25, MAX = 1.6;
+export const MIN = .12, MAX = 2.5;
 export class Room {
   constructor(saved) { this.pos = new THREE.Vector3(0, clamp(saved?.y || 0, 0, 1.5), -1.5); this.s = clamp(saved?.s || .6, MIN, MAX); this.bed = saved?.b || 0; this.ry = 0; this.pan = 0; this.follow = false; this.hold = null; }
   get size() { return [TW * this.s, TD * this.s]; }

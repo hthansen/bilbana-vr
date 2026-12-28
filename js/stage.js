@@ -32,6 +32,7 @@ export class Stage {
     lj(3.4, .5, 0, 3.3, .9, 9); lj(3.4, .35, 0, 3.2, -1.1, 7); lj(.4, 2.2, 2.6, 2.1, .4, 5); lj(.4, 2.2, -2.6, 2.1, -.3, 5); this.scene.add(soft);
     this.scene.environment = null; this.board.visible = false; const old = this.envRT; this.envRT = this.pm.fromScene(this.scene, .015, .1, 80, { size: 256, position: new THREE.Vector3(0, 1.05, 0) }); old?.dispose(); this.board.visible = true; soft.removeFromParent(); soft.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); });
     this.scene.environment = this.envRT.texture; this.scene.environmentIntensity = night ? .75 : .7;
+    this.renderer.setClearColor({ gp: night ? '#0d1530' : '#a9d3ee', arbetsrum: night ? '#1b2428' : '#c3d0cb', arkad: '#0d0820' }[id] || '#000000'); // syns bara när man zoomat ut utanför rummet
     if (this.def) { const d = this.def; this.def = null; this.setTrack(d); }
   }
   setTrack(def) {

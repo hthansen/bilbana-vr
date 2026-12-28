@@ -57,6 +57,7 @@ export const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imu
 // Billyktor och takstrålkastare räknas direkt i materialen, mycket billigare än riktiga ljuskällor på Quest 2
 // Sken som adderar ljus utan att göra bilden ogenomskinlig, annars blir det svarta rutor mot det riktiga rummet
 export const SKEN = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+export const ZK = { value: 1 }; // punkters storlek när spelaren är skalad
 export const LIT = {
   uHP: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uHD: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(1, 0, 0)) }, uHC: { value: [0, 1, 2, 3].map(() => new THREE.Color(0)) },
   uLP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 5, 0, .8)) }, uLC: { value: [0, 1, 2, 3].map(() => new THREE.Color(0)) },
@@ -74,7 +75,7 @@ export function lit(m) {
       varying vec3 vWP; uniform vec3 uHP[4]; uniform vec3 uHD[4]; uniform vec3 uHC[4]; uniform vec4 uLP[4]; uniform vec3 uLC[4];`)
       .replace('#include <opaque_fragment>', `vec3 xl=vec3(0.);
       for(int i=0;i<4;i++){if(uHC[i].r<=0.)continue;vec3 d=vWP-uHP[i];float l=length(d);xl+=uHC[i]*smoothstep(.8,.985,dot(d,uHD[i])/max(l,.001))/(1.+l*l*3.);}
-      for(int i=0;i<4;i++){vec3 d=uLP[i].xyz-vWP;float l=length(d);xl+=uLC[i]*smoothstep(uLP[i].w,min(1.,uLP[i].w+.16),d.y/l)/(1.+l*l*.35);}
+      for(int i=0;i<4;i++){if(uLC[i].r+uLC[i].g+uLC[i].b<=0.)continue;vec3 d=uLP[i].xyz-vWP;float l=length(d);xl+=uLC[i]*smoothstep(uLP[i].w,min(1.,uLP[i].w+.16),d.y/l)/(1.+l*l*.35);}
       outgoingLight+=diffuseColor.rgb*xl;
       #include <opaque_fragment>`);
   };

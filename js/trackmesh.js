@@ -87,7 +87,7 @@ export function buildTrack(T, theme) {
     G.add(line); const g = new Builder(M); g.base = mat4(p0.x + Math.cos(p0.a) * .012, 0, p0.z + Math.sin(p0.a) * .012, 0, Math.PI / 2 - p0.a);
     for (const s of [1, -1]) { g.box('paint', '#23272c', .007, .088, .007, s * (W + .014), .044, 0); g.box('paint', '#23272c', .02, .004, .024, s * (W + .014), .002, 0); }
     g.box('paint', theme.accent, ROAD + .04, .021, .009, 0, .094, 0); g.box('paint', '#101215', .092, .014, .004, 0, .094, -.0055); G.add(g.build({ receive: true }));
-    G.userData.lamps = [0, 1, 2, 3, 4].map(i => { const m = new THREE.Mesh(new THREE.CircleGeometry(.0052, 14), new THREE.MeshBasicMaterial({ color: '#2a0f10' })); m.position.set((i - 2) * .0165, .094, -.0078).applyMatrix4(g.base); m.rotation.y = -Math.PI / 2 - p0.a; G.add(m); return m; });
+    G.userData.lamps = [0, 1, 2, 3, 4].map(i => { const m = new THREE.Mesh(new THREE.CircleGeometry(.0052, 14), new THREE.MeshBasicMaterial({ color: '#2a0f10' })); m.position.set((2 - i) * .0165, .094, -.0078).applyMatrix4(g.base); m.rotation.y = -Math.PI / 2 - p0.a; G.add(m); return m; });
   }
   const pg = posts.build({ receive: true }); G.add(pg); G.traverse(o => { if (o.isMesh && !o.userData.noShadow && o.material !== M.slot && o.material !== M.rail) o.castShadow = true; });
   return G;

@@ -5,7 +5,7 @@ Ett bilbanespel för Meta Quest 2 som körs direkt i headsetets webbläsare. Ing
 ## Spela
 1. Öppna spelets adress i webbläsaren i headsetet och välj **Starta i VR**.
 2. Avtryckaren är gasen, greppknappen på sidan är bromsen. B eller Y pausar.
-3. Styrspaken framåt och bakåt zoomar in och ut, i sidled flyttar den dig runt bordet. Tryck in den för att hamna mitt för bordet igen.
+3. Styrspaken framåt och bakåt zoomar in och ut, i sidled flyttar den dig runt bordet. A eller X byter plats: vid bordet, sittande i bilen, eller vid bordet med tv. Tryck in den för att hamna mitt för bordet igen.
 4. A eller X visar en tv i rummet med bilden inifrån bilen eller bakifrån.
 
 I en loop måste bilen ha fart nog, annars faller den ner.

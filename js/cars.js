@@ -156,13 +156,6 @@ export function makeCar(id, color, num = 1) {
   return root;
 }
 // Förarplatsen som syns i vyn inifrån bilen
-export function makeCockpit(color) {
-  const M = { lack: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .4, metalness: .3, clearcoat: 1, clearcoatRoughness: .05 }), matt: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }) }, b = new Builder(M), g = new THREE.Group();
-  b.add('lack', loft([{ z: 7, w: 2, y0: .6, y1: 1.35, r: 4 }, { z: 5, w: 2.5, y0: .6, y1: 1.85, r: 4 }, { z: 2, w: 2.6, y0: .6, y1: 2.12, r: 4 }], 20), color); for (const s of [1, -1]) b.box('lack', '#ffffff', .28, .02, 4.2, s * .5, 2.03, 4, 0, .1);
-  b.rbox('matt', '#1b1d20', 5, 1.6, .9, .15, 0, 1.38, 1.75); b.rbox('matt', '#101214', 1.5, .5, .35, .12, 0, 2.2, 1.5); b.box('glow', '#0c2c36', 1.2, .3, .02, 0, 2.24, 1.31); b.box('glow', '#ffc21a', .5, .06, .025, -.28, 2.3, 1.3); b.box('glow', '#35c6ff', .3, .06, .025, .35, 2.2, 1.3);
-  for (const s of [1, -1]) { b.box('matt', '#17191c', .14, 3.3, .16, s * 2.35, 3.2, 1.25, 0, -.42); b.rbox('lack', color, .5, .32, .3, .08, s * 2.75, 2.35, 1.7); } b.box('matt', '#17191c', 5, .16, .4, 0, 4.75, .75); g.add(b.build());
-  const w = new Builder(M); w.add('matt', new THREE.TorusGeometry(.62, .085, 8, 28), '#0f1012', mat4()); w.box('matt', '#2a2d31', 1.15, .12, .06, 0, 0, 0); w.box('matt', '#2a2d31', .12, .6, .06, 0, -.3, 0); w.box('glow', '#ffc21a', .1, .1, .1, 0, .62, 0); const wh = w.build(); wh.position.set(0, 1.98, 1.05); wh.rotation.x = .25; g.add(wh); g.scale.setScalar(.0092); g.userData = { wheel: wh, M }; return g;
-}
 export function carLights(car, night, brake) {
   if (car.userData.spec.id === 'polisen') { const t = performance.now() / 130 | 0, M = car.userData.M; M.bla.color.set(t % 6 < 3 && t & 1 ? '#7fb4ff' : '#1336a8'); M.bla2.color.set(t % 6 > 2 && t & 1 ? '#7fb4ff' : '#1336a8'); }
   const u = car.userData; for (const g of u.front) g.visible = night; u.rear.visible = night || brake; u.rear.scale.setScalar(brake ? .09 : .045);

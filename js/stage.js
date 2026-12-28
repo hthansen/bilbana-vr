@@ -10,6 +10,7 @@ export const cueCol = ['#ffffff', '#ffb000', '#ff2a1c', '#2fd06a', '#2fd06a', '#
 const V = new THREE.Vector3(), BX = new THREE.Vector3(), BY = new THREE.Vector3(), BZ = new THREE.Vector3(), MB = new THREE.Matrix4();
 const cueW = i => i === 5 ? 440 : i > 3 ? 320 : 256, cueTex = NOTES.map((t, i) => t && canvasTex(cueW(i), 96, g => { const w = cueW(i); g.fillStyle = cueCol[i]; g.beginPath(); g.roundRect(4, 4, w - 8, 88, 20); g.fill(); g.fillStyle = i !== 2 ? '#0d1a08' : '#fff'; g.font = "italic 800 70px 'Barlow Condensed', sans-serif"; g.textAlign = 'center'; g.fillText(t, w / 2 - 3, 73); }));
 
+export const CUES = cueTex;
 export class Stage {
   constructor(canvas) {
     const R = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -45,11 +46,12 @@ export class Stage {
     this.cars = list.map(c => { const m = makeCar(c.id, c.color, c.num), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cueTex[1], depthTest: false })); s.scale.set(.1, .0375, 1); s.visible = false; s.renderOrder = 9; m.add(s); m.userData.cueS = s; this.board.add(m); return m; }); this.quality(this.q);
   }
   // Detaljnivå: 2 = rörliga skuggor, gräs och ljussken, 1 = fasta skuggor, 0 = enklast
-  quality(q) { this.q = q; const R = this.renderer; R.shadowMap.autoUpdate = q > 1; R.shadowMap.needsUpdate = true; this.cars.forEach(m => m.userData.body.traverse(o => { if (o.isMesh) o.castShadow = q > 1; })); this.env?.G.traverse(o => { if (o.userData.extra) o.visible = q > 0; }); this.dm?.traverse(o => { if (o.userData.extra) o.visible = q > 0; }); }
+  quality(q) { this.q = q; const R = this.renderer; R.shadowMap.needsUpdate = true; this.cars.forEach(m => m.userData.body.traverse(o => { if (o.isMesh) o.castShadow = q > 1; })); this.env?.G.traverse(o => { if (o.userData.extra) o.visible = q > 0; }); this.dm?.traverse(o => { if (o.userData.extra) o.visible = q > 0; }); }
   lamps(n, green) { this.tm?.userData.lamps?.forEach((l, i) => l.material.color.set(green ? '#2dff5e' : i < n ? '#ff1f14' : '#2a0f10')); }
   puff(x, y, z, n, col, sp) { for (let i = 0; i < n; i++) { const p = this.pv[this.pi = (this.pi + 1) % this.pn]; p.l = .35 + Math.random() * .4; p.x = x; p.y = y; p.z = z; p.vx = (Math.random() - .5) * sp; p.vy = Math.random() * sp * .8; p.vz = (Math.random() - .5) * sp; p.c = col; } }
   // states: ett per bil {d, side, slide, slip, state, offT, off, brk, v}. showCue: besked ovanför varje bil (nummer i NOTES)
   update(dt, states, showCue = []) {
+    if (this.q > 1 && (this.sn = !this.sn)) this.renderer.shadowMap.needsUpdate = true; // rörliga skuggor ritas om varannan bild
     this.t += dt; const K = this.board.scale.x; this.env?.up.forEach(f => f(this.t, this.excite)); const T = this.track, q = this._q || (this._q = {});
     this.cars.forEach((m, i) => {
       const s = states?.[i], u = m.userData; m.visible = !!s; const hc = LIT.uHC.value[i]; if (!s || !T?.closed) { m.visible = false; hc?.setRGB(0, 0, 0); return; }

@@ -90,7 +90,7 @@ export class Race {
           if (car.v > t) { thr = 0; brk = Math.max(brk, clamp((car.v - t) * 14, .25, 1)); } else thr = Math.min(thr, clamp((t - car.v) * 9, 0, 1));
         }
       }
-      car.thr = thr; car.brk = brk;
+      car.thr = thr; car.brk = brk; car.pace = car.v / Math.min(c.top * .92, lim.brake[i]); // 1 = så fort det går utan att bilen släpper
       let a = thr * c.acc * (1 - car.v / c.top) * (thr > 0 ? 1.25 : 0);
       if (thr < .05) a -= COAST; a -= brk * c.brake; a -= q.g * 2.2;
       car.v = clamp(car.v + a * dt, 0, 6);

@@ -1,6 +1,6 @@
 // De tre miljöerna, dag och kväll. Allt byggs i kod så att spelet laddar snabbt.
 import * as THREE from 'three';
-import { Builder, canvasTex, lit, rng, mat4, LIT } from './geo.js';
+import { Builder, canvasTex, lit, rng, mat4, LIT, ZK } from './geo.js';
 import { freeCells } from './trackmesh.js';
 export const TABLE = .78, TW = 3.34, TD = 2.14;
 export const ENVS = {
@@ -62,7 +62,7 @@ function halos(G, list) {
   if (!list.length) return; const g = new THREE.BufferGeometry(), c = new THREE.Color(), at = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
   at('position', list.flatMap(l => l.slice(0, 3)), 3); at('color', list.flatMap(l => { c.set(l[4]).multiplyScalar(l[5]); return [c.r, c.g, c.b]; }), 3); at('sz', list.map(l => l[3]), 1);
   const m = new THREE.PointsMaterial({ map: haloT, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, size: 1 });
-  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('uniform float size;', 'uniform float size;attribute float sz;').replace('gl_PointSize = size;', 'gl_PointSize = size*sz;'); };
+  m.onBeforeCompile = s => { s.uniforms.uZK = ZK; s.vertexShader = s.vertexShader.replace('uniform float size;', 'uniform float size;uniform float uZK;attribute float sz;').replace('gl_PointSize = size;', 'gl_PointSize = size*sz*uZK;'); };
   const p = new THREE.Points(g, m); p.userData.extra = true; p.frustumCulled = false; G.add(p);
 }
 
@@ -161,7 +161,7 @@ function arkad(night) {
   for (const s of [-1, 1]) { b.box('glow', s > 0 ? pk : cy, TW + .09, .016, .012, 0, TABLE - .05, s * (TD / 2 + .05)); b.box('glow', s > 0 ? pk : cy, .012, .016, TD + .09, s * (TW / 2 + .05), TABLE - .05, 0); b.box('glow', s > 0 ? pk : cy, TW - .48, .02, .01, 0, .05, s * (TD / 2 - .245)); }
   const grid = canvasTex(256, 256, g => { g.fillStyle = '#1a1638'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(126,112,255,.95)'; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256); g.strokeStyle = 'rgba(23,214,208,.2)'; g.beginPath(); g.moveTo(128, 0); g.lineTo(128, 256); g.moveTo(0, 128); g.lineTo(256, 128); g.stroke(); }, { rep: true }); M.nät = std({ map: grid, roughness: .22, metalness: .2 }); b.tex('nät', TW, TD, 0, TABLE + .001, 0, 0, -Math.PI / 2, .3);
   // Spelmaskiner med rörliga skärmar (en delad textur)
-  const at = canvasTex(1024, 256, () => {}), ag = at.image.getContext('2d'), cols = ['#ff3d9a', '#17d6d0', '#ffc21a', '#6a5cff', '#3ddc6a', '#ff7a2b', '#35c6ff', '#e23b3b'], names = ['RYMDKURVA', 'KUBFALL', 'NEONRALLY', 'ORMEN', 'METEOR', 'BLOCKAD', 'TURBO 84', 'SPÖKJAKT'];
+  const at = canvasTex(512, 128, () => {}), ag = at.image.getContext('2d'); at.generateMipmaps = false; at.minFilter = THREE.LinearFilter; ag.scale(.5, .5); const cols = ['#ff3d9a', '#17d6d0', '#ffc21a', '#6a5cff', '#3ddc6a', '#ff7a2b', '#35c6ff', '#e23b3b'], names = ['RYMDKURVA', 'KUBFALL', 'NEONRALLY', 'ORMEN', 'METEOR', 'BLOCKAD', 'TURBO 84', 'SPÖKJAKT'];
   M.sk = new THREE.MeshBasicMaterial({ map: at }); const marq = canvasTex(1024, 64, g => names.forEach((n, i) => { g.fillStyle = cols[i]; g.fillRect(i * 128, 0, 128, 64); g.fillStyle = '#12091f'; g.font = F(34); g.textAlign = 'center'; g.fillText(n, i * 128 + 64, 44, 116); })); M.mq = new THREE.MeshBasicMaterial({ map: marq });
   const quad = (mat, w, h, k, m) => { const g = new THREE.PlaneGeometry(w, h), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setX(i, (k + u.getX(i)) / 8); b.add(mat, g, '#fff', m); };
   const cab = (x, z, ry, k) => {
@@ -182,7 +182,7 @@ function arkad(night) {
   for (const s of [-1, 1]) for (let i = -2; i < 3; i++) hl.push([s * (W / 2 - .1), 2.6, -.2 + i * .45, 1.1, s > 0 ? pk : cy, .3]);
   halos(G, night ? hl : hl.map(h => [...h.slice(0, 5), h[5] * .5]));
   let next = 0; const draw = t => { for (let k = 0; k < 8; k++) { const x = k * 128, q = rng((t * 3 | 0) * 9 + k); ag.fillStyle = ['#0b0620', '#041a24', '#1c1004', '#0c0a2a'][k & 3]; ag.fillRect(x, 0, 128, 256); ag.fillStyle = cols[(k + 2) % 8]; if (k % 3 === 0) { for (let i = 0; i < 22; i++) ag.fillRect(x + q() * 124, q() * 250, 3, 9); ag.beginPath(); ag.moveTo(x + 64 + Math.sin(t * 2 + k) * 40, 200); ag.lineTo(x + 46 + Math.sin(t * 2 + k) * 40, 236); ag.lineTo(x + 82 + Math.sin(t * 2 + k) * 40, 236); ag.fill(); } else if (k % 3 === 1) { for (let i = 0; i < 8; i++) for (let j = 0; j < 12; j++) if (q() < j / 13) { ag.fillStyle = cols[(i + j) % 8]; ag.fillRect(x + i * 16 + 1, 64 + j * 16 + 1, 14, 14); } } else { ag.fillStyle = '#2d2a55'; ag.beginPath(); ag.moveTo(x + 58, 110); ag.lineTo(x + 70, 110); ag.lineTo(x + 126, 256); ag.lineTo(x + 2, 256); ag.fill(); ag.fillStyle = '#ffc21a'; for (let i = 0; i < 6; i++) { const z = ((i + t * 3) % 6) / 6; ag.fillRect(x + 64 - z * 4, 110 + z * z * 146, z * 8, z * 16); } ag.fillStyle = cols[k]; ag.fillRect(x + 48 + Math.sin(t + k) * 14, 206, 32, 16); } ag.fillStyle = '#fff'; ag.font = F(26); ag.fillText(String((t * 40 | 0) * (k + 3) % 99990).padStart(5, '0'), x + 8, 34); } at.needsUpdate = true; };
-  draw(1); up.push((t, e) => { if (t > next) { next = t + .2; draw(t); } });
+  draw(1); up.push((t, e) => { if (t > next) { next = t + .5; draw(t); } });
   return { G, up, sun: night ? ['#b7a4ff', .75, 1, 5, 1.6] : ['#fff2e2', 2.1, 1, 5, 1.6], hemi: night ? ['#8a5cff', '#d03a86', .85] : ['#efe6ff', '#8f6aa8', 1.6], lamps: night ? [[-1.1, 2.7, 0, '#ff6ab4', 1.6], [1.1, 2.7, 0, '#4fe3df', 1.6]] : [], decor: 'arkad', exp: night ? 1.05 : .95 };
 }
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import qrcode from '../lib/qrcode.mjs';
-import { Stage } from './stage.js';
+import { Stage, CUES } from './stage.js';
+import { Kupe, REAL, EYE } from './kupe.js';
 import { ENVS, TABLE } from './env.js';
 import { PRESETS, PIECES, LEVEL, Track, analyse, canPlace, complete, randomTrack, dims, topOf, scaleOf } from './track.js';
 import { CARS, ASSISTS, NOTES, Race } from './sim.js';
@@ -9,7 +10,7 @@ import { Panel, C, font, tm, clock } from './ui.js';
 import { Sound } from './audio.js';
 import { CarView, VIEWS as CAMS } from './views.js';
 import { Host, newCode } from './net.js';
-import { mat4, Builder } from './geo.js';
+import { mat4, Builder, ZK } from './geo.js';
 import { bindPads } from './pads.js';
 import { Room, MIN, MAX } from './rum.js';
 
@@ -18,7 +19,7 @@ await Promise.all([document.fonts.load(font(40, true), 'Åäö1'), document.font
 
 // ---------- Inställningar som sparas ----------
 const KEY = 'bilbana-vr-1';
-const S = Object.assign({ players: 1, mode: 'lopp', tracks: ['ovalen'], laps: 5, env: 'gp', night: false, level: 1, solo: false, zv: .8, zs: 1, hand: 'right', vol: .8, q: 2, cam: 'bana', tv: '', custom: [], p: [{ car: 0, color: null, assist: 'signal' }, { car: 1, color: null, assist: 'signal' }], code: newCode() }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+const S = Object.assign({ players: 1, mode: 'lopp', tracks: ['ovalen'], laps: 5, env: 'gp', night: false, level: 1, solo: false, zv: .8, zs: 1, hand: 'right', vol: .8, q: 2, qv: 1, fs: 1, cam: 'bana', tv: '', custom: [], p: [{ car: 0, color: null, assist: 'signal' }, { car: 1, color: null, assist: 'signal' }], code: newCode() }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 while (S.p.length < 4) S.p.push({ car: S.p.length, color: null, assist: 'signal' }); if (!ENVS[S.env]) S.env = 'gp'; const room = new Room(S.rum); let ar = false, placeBack = 'home'; const inRoom = () => ar && inXR() && S.env === 'rum', keepRoom = () => { S.rum = { s: +room.s.toFixed(3), y: +room.pos.y.toFixed(3), b: +room.bed.toFixed(3) }; save(); if (!race) preview(); };
 // Zoom: hur stor banan ser ut. I VR är det spelaren som växer eller krymper, i det egna rummet ändras banans storlek, på skärmen flyttas kameran
@@ -28,6 +29,7 @@ const perLevel = def => LEVEL * scaleOf(def) * room.s; // ett höjdsteg i riktig
 function fit(def, n = 2) { const d = { ...def }; if (n > 2) d.n = 4; if (inRoom() && room.bed) { const top = topOf(def), lh = top > 1 ? room.bed / (room.s * scaleOf(d) * top) : 0; if (lh >= .07 && lh <= .165) { d.lh = +lh.toFixed(4); d.b = 1; } } return d; }
 S.custom = S.custom.filter(t => analyse(t).closed);
 const touch = matchMedia('(pointer:coarse)').matches, flat = () => !inXR() && (touch || Math.min(innerWidth, innerHeight) < 620); // pekskärm: menyn ritas platt över hela ytan
+if (!S.gv) { S.gv = 1; if (touch) S.q = 1; }
 const all = () => [...PRESETS, ...S.custom], byId = id => all().find(t => t.id === id) || PRESETS[0];
 S.tracks = S.tracks.filter(id => all().some(t => t.id === id)); if (!S.tracks.length) S.tracks = ['ovalen'];
 const COLORS = ['#d8232a', '#ff7a1a', '#f2b705', '#1f8a4c', '#12a5a0', '#1d5bd1', '#6a3fc4', '#e86a92', '#e9e4d4', '#25282d'];
@@ -113,7 +115,8 @@ const VIEWS = {
     const t = champ ? champ.track : byId(S.tracks[0]); p.text(champ ? `${MODES[champ.mode].name}: ${champ.title}` : 'Snabblopp', 700, 110, 74, { b: true, a: 'center', w: 1280 }); p.text(`${t.name}, ${S.laps} varv`, 700, 162, 36, { a: 'center', c: C.dim });
     const many = heat.length > 2; heat.forEach((d, i) => { const W = many ? 310 : 400, x = many ? 60 + i * 323 : i ? 940 : 60, col = d.human ? C.p[d.slot] : C.cream; p.box(x, 230, W, 300, '#0f323b', 24); p.box(x, 230, W, 12, col, 6); p.text(d.name, x + W / 2, 330, many ? 50 : 58, { b: true, a: 'center', c: col, w: W - 30 }); p.text(d.car.name, x + W / 2, 384, 40, { a: 'center' }); p.text(missing(d) ? 'Datorn kör om ingen ansluter' : d.human ? ASSISTS.find(a => a.id === d.assist).name : 'Körs av datorn', x + W / 2, 432, 28, { a: 'center', c: missing(d) ? C.go : C.dim, w: W - 20 }); if (d.human) p.text(missing(d) ? 'Inte ansluten' : !local(d.slot) ? 'Kör på sin egen skärm' : solo() && inXR() ? 'Valfri kontroll' : inXR() ? (S.hand === 'right') === !d.slot ? 'Håll höger kontroll' : 'Håll vänster kontroll' : d.slot ? touch ? 'Knapparna till höger' : 'Tangenter: ↑ och ↓' : touch ? S.players > 1 ? 'Knapparna till vänster' : 'Knapparna på skärmen' : 'Tangenter: W och S', x + W / 2, 484, 30, { a: 'center', w: W - 20 }); });
     if (!many) p.map(t, 500, 235, 400, 290, C.ink, { lw: 11 }); if (S.players > 1) p.text(`Anslut fler med koden ${S.code} på ${addr()}`, 700, 600, 32, { a: 'center', c: C.dim, w: 1200 });
-    if (S.players > 1) p.btn('scr2', 520, 624, 360, 70, 'Visa anslutna', () => { openHost(); go('screen'); }, { size: 34 }); foot(p, quit, 'Starta!', startHeat);
+    if (S.players > 1) p.btn('scr2', 980, 624, 360, 84, 'Visa anslutna', () => { openHost(); go('screen'); }, { size: 34 }); if (inXR()) [['', 'Vid bordet'], ['inne', 'Sitt i bilen']].forEach(([k, t], i) => p.btn('si' + i, 60 + i * 222, 624, 212, 84, t, () => { S.tv = k; save(); }, { sel: (S.tv === 'inne') === !!i, size: 36 }));
+    foot(p, quit, 'Starta!', startHeat);
   },
   pause(p) { p.text('Paus', 700, 200, 120, { b: true, a: 'center' }); if (pauseWhy) p.text(pauseWhy, 700, 262, 38, { a: 'center', c: C.go }); p.btn('r', 420, 320, 560, 120, 'Fortsätt', resume, { go: true, size: 60 }); p.btn('o', 420, 460, 560, 100, 'Kör om loppet', startHeat, { size: 44 }); p.btn('q', 420, 580, 560, 100, champ ? 'Avbryt tävlingen' : 'Till menyn', quit, { size: 44 }); },
   result(p) {
@@ -137,8 +140,8 @@ const VIEWS = {
   settings(p) {
     p.text('Styrning och ljud', 60, 112, 78, { b: true }); p.text('Vilken hand kör spelare 1 med?', 60, 200, 34, { c: C.dim });[['right', 'Höger'], ['left', 'Vänster']].forEach(([k, t], i) => p.btn('h' + k, 60 + i * 250, 218, 236, 90, t, () => { S.hand = k; save(); }, { sel: S.hand === k, size: 42 })); p.text('Spelare 2 får den andra kontrollen.', 60, 352, 30, { c: C.dim });
     p.step('vol', 700, 172, 440, 'Ljud', Math.round(S.vol * 10), () => { S.vol = clamp(+(S.vol - .1).toFixed(1), 0, 1); snd.setVol(S.vol); save(); }, () => { S.vol = clamp(+(S.vol + .1).toFixed(1), 0, 1); snd.setVol(S.vol); save(); });
-    p.text('Grafik (skärpan i headsetet ändras nästa gång du startar VR)', 60, 420, 34, { c: C.dim }); ['Bäst flyt', 'Bra', 'Max'].forEach((t, i) => p.btn('q' + i, 60 + i * 200, 438, 188, 90, t, () => { S.q = i; stage.quality(i); save(); }, { sel: S.q === i, size: 36 }));
-    p.text(inXR() ? 'TV i rummet (knapp A eller X)' : 'TV i rummet (i headsetet)', 700, 360, 34, { c: C.dim }); [['', 'Av'], ['inne', 'Inifrån bilen'], ['bak', 'Bakifrån']].forEach(([k, t], i) => p.btn('tv' + i, 700 + i * 216, 438, 204, 90, t, () => { S.tv = k; save(); }, { sel: S.tv === k, size: 34 }));
+    p.text('Grafik (skärpan i headsetet ändras nästa gång du startar VR)', 60, 420, 34, { c: C.dim }); ['Bäst flyt', 'Bra', 'Max'].forEach((t, i) => { const k = inXR() ? 'qv' : 'q'; p.btn('q' + i, 60 + i * 200, 438, 188, 90, t, () => { S[k] = i; S.fs = 1; stage.quality(i); save(); }, { sel: S[k] === i, size: 36 }); });
+    p.text(inXR() ? 'Din plats (byt med A eller X)' : 'Din plats i headsetet', 700, 360, 34, { c: C.dim }); [['', 'Vid bordet'], ['inne', 'Sitt i bilen'], ['bak', 'Bord och tv']].forEach(([k, t], i) => p.btn('tv' + i, 700 + i * 216, 438, 204, 90, t, () => { S.tv = k; save(); }, { sel: S.tv === k, size: 34 }));
     p.step('zo', 60, 552, 400, 'Zoom', zoomNow(), () => zoomStep(1 / 1.1), () => zoomStep(1.1)); if (inXR() && !inRoom()) p.step('hj', 500, 552, 400, 'Din höjd vid bordet', (lift > 0 ? '+' : '') + Math.round(lift * 100) + ' cm', () => { lift = clamp(lift - .05, -1, 1.5); }, () => { lift = clamp(lift + .05, -1, 1.5); });
     p.text('Ju längre in du trycker avtryckaren, desto fortare går det. Släpp före kurvan och kläm greppknappen för', 60, 706, 32, { w: 1280 }); p.text('att bromsa. För hög fart i kurvan, eller för låg i en loop, och bilen åker av banan.', 60, 744, 32, { w: 1280 }); foot(p, () => go('home'));
   },
@@ -182,9 +185,9 @@ function pads(dt) {
     const gp = o.src?.gamepad, b = gp?.buttons; if (!b) { o.trig = o.grip = 0; o.ray.visible = o.dot.visible = false; continue; } o.trig = b[0]?.value || 0; o.grip = b[1]?.value || 0; const slot = slotOf(o); o.trg.position.set(0, -.002 , -.03 + o.trig * .012); o.trg.material.color.set(slot < 0 ? '#59656b' : C.p[slot]);
     const car = race?.cars.find(c => c.dr.human && c.dr.slot === slot), cue = car && car.dr.assist !== 'off' ? car.cue : 0; o.led.material.color.set(cue === 3 ? '#2fd06a' : cue === 2 ? '#ff2a1c' : cue === 1 ? '#ffb000' : '#1d4a3a');
     const tvb = !!b[4]?.pressed; if (tvb && !o.tb && screen === 'placera' && inRoom()) { const h = o.g.position.y - room.pos.y - .025; room.bed = h < .1 ? 0 : Math.min(1.2, +h.toFixed(2)); keepRoom(); ui.dirty = true; snd.ev({ t: 'click' }); } else if (tvb && !o.tb) { const l = ['', 'inne', 'bak']; S.tv = l[(l.indexOf(S.tv) + 1) % 3]; save(); ui.dirty = true; } o.tb = tvb; const press = !!b[5]?.pressed; if (press && !o.btn && race) screen === 'race' ? pause() : screen === 'pause' && resume(); o.btn = press;
-    if (b[3]?.pressed && !o.sc) { aligned = false; settle = 5; } o.sc = !!b[3]?.pressed; // tryck in styrspaken: ställ om mitt för bordet
-    const ax = gp.axes[2] ?? 0, ay = gp.axes[3] ?? 0, st = Math.abs(ax) > .6, up = Math.abs(ay) > .5 && Math.abs(ay) > Math.abs(ax); if (st && !up && !o.stick) { if (!inRoom()) seatT += Math.sign(ax) * Math.PI / 6; else if (menu) { room.ry += Math.sign(ax) * Math.PI / 12; keepRoom(); ui.dirty = true; } } o.stick = st;
-    if (up) { zoomBy(Math.exp(-ay * dt * .9)); o.zoom = true; } else if (o.zoom) { o.zoom = false; if (inRoom()) keepRoom(); else save(); } // styrspaken framåt gör banan större, bakåt mindre
+    if (b[3]?.pressed && !o.sc) { if (sits()) head = null; else { aligned = false; settle = 5; } } o.sc = !!b[3]?.pressed; // tryck in styrspaken: ställ om mitt för bordet
+    const ax = gp.axes[2] ?? 0, ay = gp.axes[3] ?? 0, st = Math.abs(ax) > .6, up = Math.abs(ay) > .5 && Math.abs(ay) > Math.abs(ax); if (sits()) { if (up) S.sy = clamp((S.sy || 0) - ay * dt * .25, -.3, .3); } else if (st && !up && !o.stick) { if (!inRoom()) seatT += Math.sign(ax) * Math.PI / 6; else if (menu) { room.ry += Math.sign(ax) * Math.PI / 12; keepRoom(); ui.dirty = true; } } o.stick = st;
+    if (up && !sits()) { zoomBy(Math.exp(-ay * dt * .9)); o.zoom = true; } else if (o.zoom && !sits()) { o.zoom = false; if (inRoom()) keepRoom(); else save(); } // styrspaken framåt gör banan större, bakåt mindre
     o.ray.visible = menu; o.dot.visible = false; if (menu) { M4.extractRotation(o.c.matrixWorld); ray.ray.origin.setFromMatrixPosition(o.c.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(M4); const h = ray.intersectObject(ui.mesh)[0]; o.uv = h?.uv; o.ray.scale.z = h ? h.distance / rig.scale.x : 1.5; o.dot.scale.setScalar(rig.scale.x); if (h) { o.dot.visible = true; o.dot.position.copy(h.point); } }
     const dn = o.trig > (o.down ? .35 : .6); if (dn && !o.down && menu && o.uv) { lastPtr = o.c.id; ui.point(o.uv); ui.render(); if (ui.click()) { snd.init(); snd.ev({ t: 'click' }); o.src.gamepad.hapticActuators?.[0]?.pulse?.(.4, 25); } } o.down = dn; if (menu && o.uv && (o.c.id === lastPtr || !any)) { any = true; o.pick = true; } else o.pick = false;
   }
@@ -214,9 +217,26 @@ function overlay() { // allt som ligger ovanpå 3D-bilden när man inte har head
 // ---------- Tv:n i rummet (i headsetet) ----------
 const tvRT = new THREE.WebGLRenderTarget(640, 360, { type: THREE.HalfFloatType, samples: 2 }), tvCam = new THREE.PerspectiveCamera(60, 16 / 9, .02, 130), tvView = new CarView(stage), tvG = new THREE.Group(), tvM = new THREE.Mesh(new THREE.PlaneGeometry(1.12, .63), new THREE.MeshBasicMaterial({ map: tvRT.texture })); { const b = new Builder({ m: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35 }) }); b.rbox('m', '#111316', 1.2, .71, .05, .02, 0, 0, -.031); tvG.add(b.build(), tvM); } tvG.position.set(-1.62, 1.66, .3); tvG.rotation.y = .5; uiRoot.add(tvG); let tvN = 0;
 function drawTV(dt) {
-  tvG.visible = inXR() && !!S.tv && !!race && screen === 'race'; if (!tvG.visible) return; tvN++; if (tvN % 3) return; const i = race.cars.findIndex(c => c.dr.human), hide = [uiRoot, ...ctr.flatMap(o => [o.c, o.g])], was = hide.map(o => o.visible); hide.forEach(o => o.visible = false); const bak = stage.env.bak, bv = bak?.visible; if (bak) bak.visible = true;
+  tvG.visible = inXR() && S.tv === 'bak' && !!race && screen === 'race'; if (!tvG.visible) return; tvN++; if (tvN % 3) return; const i = race.cars.findIndex(c => c.dr.human), hide = [uiRoot, ...ctr.flatMap(o => [o.c, o.g])], was = hide.map(o => o.visible); hide.forEach(o => o.visible = false); const bak = stage.env.bak, bv = bak?.visible; if (bak) bak.visible = true;
   const back = tvView.apply(tvCam, i, race.cars[i], S.tv, dt * 3), t = R.getRenderTarget(), auto = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; R.xr.enabled = false; R.setRenderTarget(tvRT); R.clear(); R.render(scene, tvCam); R.xr.enabled = true; R.setRenderTarget(t); R.shadowMap.autoUpdate = auto; back(); if (bak) bak.visible = bv; hide.forEach((o, n) => o.visible = was[n]);
 }
+
+// ---------- Sitta i bilen (i headsetet) ----------
+// Spelaren krymps till bilens skala och följer med den. Vid en avåkning stannar man kvar på banan, för att snurra med mår man illa av.
+const me = () => race.cars.findIndex(c => c.dr.human && local(c.dr.slot)), sits = () => inXR() && S.tv === 'inne' && !!race && screen === 'race' && me() >= 0;
+let kupe = null, kupeFor = null, head = null, seated = false; const SP = new THREE.Vector3(), SQ = new THREE.Quaternion(), TURN = new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, Math.PI), HQ = new THREE.Quaternion(), sq = {};
+const banner = c => ({ v: c.v, thr: c.thr, brk: c.brk, cue: c.cue, note: shown(c), pace: c.pace, off: c.state === 'off' && c.offT < 1.9, end: !!c.finish, lights: phase === 'count' ? Math.max(0, Math.min(5, cnt / .7 | 0)) : undefined, lap: `${Math.min(S.laps, c.laps + 1)}/${S.laps}`, pos: race.cars.length > 1 ? race.order().indexOf(c) : undefined, gap: race.cars.length > 1 && phase !== 'count' ? race.order()[0] === c ? '+' + race.gap().toFixed(1).replace('.', ',') : '–' + race.behind(c).toFixed(1).replace('.', ',') : '' });
+function sitDown(dt) { // anropas efter stage.update, när bilarna står på sina platser
+  const on = sits(); if (!on) { if (seated) { seated = false; if (kupe) kupe.g.visible = false; rig.rotation.set(0, 0, 0); cam.near = .05; cam.far = 130; cam.updateProjectionMatrix(); aligned = false; settle = 0; ctr.forEach(o => { o.hand.visible = !!o.src?.gamepad; }); } return; }
+  const i = me(), c = race.cars[i], m = stage.cars[i], K = stage.board.scale.x, first = !seated; if (kupeFor !== m) { kupe?.dispose(); kupe = new Kupe(m.userData.color); kupeFor = m; stage.board.add(kupe.g); }
+  if (first) { seated = true; head = null; cam.near = .08; cam.far = 130 / (REAL * K); cam.updateProjectionMatrix(); }
+  if (c.state !== 'off' || first) { SP.copy(m.position); const t = Math.min(1, dt * (sq.u ? 22 : 14)); if (first || c.wasOff) SQ.copy(m.quaternion); else SQ.slerp(m.quaternion, t); c.wasOff = false; } else c.wasOff = true;
+  stage.track.pose(c.d, c.side, sq); m.visible = false; kupe.g.visible = true; kupe.g.position.copy(SP); kupe.g.quaternion.copy(SQ); kupe.update(banner(c), sq.k || 0, c.slide, dt); ctr.forEach(o => { o.hand.visible = false; });
+  if (!head) { E.setFromQuaternion(cam.quaternion, 'YXZ'); head = { p: cam.position.clone(), y: E.y }; } const s = REAL * K; rig.scale.setScalar(s);
+  rig.quaternion.copy(SQ).multiply(TURN).multiply(HQ.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, -head.y)); H.copy(EYE).applyQuaternion(SQ).add(SP).multiplyScalar(K); H.y += TABLE; rig.position.copy(H).sub(SP2.copy(head.p).setY(head.p.y - (S.sy || 0)).applyQuaternion(rig.quaternion).multiplyScalar(s));
+  uiRoot.visible = false; if (stage.env.bak) stage.env.bak.visible = true;
+}
+const SP2 = new THREE.Vector3();
 
 // ---------- Mus och tangenter på datorn ----------
 let yaw = 0, pitch = 0, drag = null; const mp = new THREE.Vector2();
@@ -247,10 +267,10 @@ function openHost() { if (host) return; host = new Host(S.code, { msg: onNet, st
 const setup = () => ({ t: 'setup', v: setupVer, who: Object.fromEntries([...remote].map(([id, r]) => [id, r.slot])), env: S.env, night: S.night, def: stage.def, laps: S.laps, two: S.players > 1, cars: race ? race.cars.map(c => ({ id: c.dr.car.id, color: c.dr.color, num: c.dr.human ? c.dr.slot + 1 : 7, name: c.dr.name, slot: c.dr.human ? c.dr.slot : -1, assist: c.dr.assist, side: c.side })) : [], title: champ ? `${MODES[champ.mode].name}: ${champ.title}` : 'Snabblopp', board: boardMsg });
 function netBoard() { boardMsg = screen === 'home' ? null : { title: screen === 'result' ? (result.rows.length > 1 ? `${result.rows[0].name} vinner!` : 'I mål!') : `${champ?.champion?.name || ''} vinner!`, rows: champ && champ.mode !== 'cup' ? champ.standings().map(d => [d.name, d.pts + ' p', d.human ? d.slot : -1]) : (result?.rows || []).map(r => [r.name, r.dnf ? 'ej i mål' : clock(r.time), r.slot]) }; setupVer++; }
 const r3 = v => Math.round(v * 1000) / 1000;
-function netSend(dt) { if (!host) return; netT += dt; if (netT < (race ? 1 / 30 : .5)) return; netT = 0; host.send({ t: 's', v: setupVer, ph: race ? phase : 'menu', time: r3(race?.time || 0), n: cnt, gap: r3(race?.gap() || 0), lead: race ? race.cars.indexOf(race.order()[0]) : 0, o: race ? race.order().map(c => c.i) : [], gs: race ? race.cars.map(c => r3(race.behind(c))) : [], c: race?.cars.map(c => [r3(c.d), r3(c.v), r3(c.slide), r3(c.slip), c.state === 'off' ? 1 : 0, r3(c.offT), c.off ? [r3(c.off.v), c.off.dir, r3(c.off.d)] : 0, c.brk > .1 ? 1 : 0, c.cue, c.laps, r3(c.best), r3(c.lapTimes[c.lapTimes.length - 1] || 0), r3(c.finish), r3(c.thr), c.dr.assist === 'auto' ? 0 : c.note]) || [] }); }
+function netSend(dt) { if (!host?.count) return; netT += dt; if (netT < (race ? 1 / 30 : .5)) return; netT = 0; host.send({ t: 's', v: setupVer, ph: race ? phase : 'menu', time: r3(race?.time || 0), n: cnt, gap: r3(race?.gap() || 0), lead: race ? race.cars.indexOf(race.order()[0]) : 0, o: race ? race.order().map(c => c.i) : [], gs: race ? race.cars.map(c => r3(race.behind(c))) : [], c: race?.cars.map(c => [r3(c.d), r3(c.v), r3(c.slide), r3(c.slip), c.state === 'off' ? 1 : 0, r3(c.offT), c.off ? [r3(c.off.v), c.off.dir, r3(c.off.d)] : 0, c.brk > .1 ? 1 : 0, c.cue, c.laps, r3(c.best), r3(c.lapTimes[c.lapTimes.length - 1] || 0), r3(c.finish), r3(c.thr), c.dr.assist === 'auto' ? 0 : c.note]) || [] }); }
 
 // ---------- Huvudslingan ----------
-let last = 0, hudT = 0; const fps = { n: 0, t: 0, low: 0 }, H = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
+let last = 0, hudT = 0, eased = false; const fps = { n: 0, t: 0, low: 0 }, H = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
 function tickRace(dt) {
   if (phase === 'pause') return;
   if (phase === 'count') { const n0 = cnt < 0 ? 0 : Math.min(5, cnt / .7 | 0); cnt = cnt < 0 ? .0001 : cnt + dt; const n1 = Math.min(5, cnt / .7 | 0); if (n1 > n0) snd.ev({ t: 'light' }); stage.lamps(n1); if (cnt > lightsOut) { phase = 'race'; race.start(); stage.lamps(0, true); snd.ev({ t: 'go' }); buzz(0, 1, 120); buzz(1, 1, 120); } }
@@ -268,6 +288,7 @@ function tickRace(dt) {
   if (inXR() && race && phase !== 'pause') { const miss = race.cars.find(c => c.dr.human && local(c.dr.slot) && !ctr.some(o => o.src?.gamepad && slotOf(o) === c.dr.slot)); lostT = miss ? lostT + dt : 0; if (lostT > 1.5) { lostT = 0; pause(`${miss.dr.name}s kontroll har somnat. Tryck på en knapp på den.`); } }
 }
 function place(dt) { // var spelaren och panelerna står
+  uiRoot.visible = true; if (sits() && seated) return;
   const rm = inRoom(), env = stage.env; if (env?.bak) { env.bak.visible = !rm; env.ram.visible = rm && (screen === 'build' || screen === 'placera' || !!room.hold); }
   if (rm) {
     const menu = screen !== 'race'; if (!aligned && ++settle > 6) { room.front(cam); aligned = true; } room.apply(rig, uiRoot, cam, dt); ui.mesh.visible = menu; hud.mesh.visible = !menu; const by = room.pos.y, eye = room.eye;
@@ -284,12 +305,18 @@ function place(dt) { // var spelaren och panelerna står
 const view = { y: 1.28, z: -.75 }, view3 = new CarView(stage); let far = false;
 function frame(now) {
   const real = (now - last) / 1000 || .016, dt = Math.min(.05, real); last = now; // Hinner enheten inte med sänks detaljerna ett steg i taget
-  fps.t += real; if (race && phase === 'race') fps.n++; else fps.t = fps.n = 0; if (fps.t > 3) { const want = inXR() ? (R.xr.getSession()?.frameRate || 72) * .87 : 45; if (fps.n / fps.t < want && stage.q > 0) { stage.quality(stage.q - 1); if (inXR()) R.xr.setFoveation(1); } else if (fps.n / fps.t < want && !inXR() && shrink > .6) { shrink -= .2; size(); } fps.t = fps.n = 0; }
+  fps.t += real; if (race && phase === 'race') fps.n++; else fps.t = fps.n = 0;
+  if (fps.t > 1.5) { // på skärmen sänks först upplösningen, i headsetet detaljerna. Räcker inte det sparas en lägre skärpa till nästa gång VR startas
+    const got = fps.n / fps.t; fps.t = fps.n = 0;
+    if (inXR()) { if (got < (R.xr.getSession()?.frameRate || 72) * .9) { if (stage.q > 0) stage.quality(stage.q - 1); else if (!eased && S.fs > .7) { eased = true; S.fs = +(S.fs - .1).toFixed(2); save(); } R.xr.setFoveation(1); } }
+    else if (got < 50) { if (shrink > .8) { shrink -= .2; size(); } else if (stage.q > 0) stage.quality(stage.q - 1); else if (shrink > .6) { shrink -= .2; size(); } }
+  }
   pads(dt); if (race) tickRace(dt); place(dt);
-  stage.cueK = rig.scale.x; const st = race ? race.cars : screen === 'build' ? [] : grid(stage.cars); stage.update(phase === 'pause' && race ? 0 : dt, st, race ? race.cars.map(c => c.dr.human && local(c.dr.slot) ? shown(c) : 0) : []);
+  ZK.value = 1 / rig.scale.x; stage.pts.material.size = .012 / rig.scale.x; stage.cueK = seated ? REAL * stage.board.scale.x * 5 : rig.scale.x; const st = race ? race.cars : screen === 'build' ? [] : grid(stage.cars); stage.update(phase === 'pause' && race ? 0 : dt, st, race ? race.cars.map(c => c.dr.human && local(c.dr.slot) ? shown(c) : 0) : []);
+  sitDown(dt);
   if (!race && screen === 'cars') stage.cars.forEach((m, i) => { const n = stage.cars.length, K = stage.track.k; m.position.set((i - (n - 1) / 2) * (n > 2 ? .8 : 1.24) / K, .3 / K, -.15 / K); m.rotation.set(.12, now * .0006 + i, 0); m.scale.setScalar(4.6 / K); m.userData.sh.visible = false; }); else if (stage.cars.some(m => m.scale.x > 1.1)) stage.cars.forEach(m => { m.scale.setScalar(1); m.userData.sh.visible = true; });
-  hudT += dt; if (hudT > .25) { hudT = 0; hud.dirty = true; if (screen === 'screen' || screen === 'match') ui.dirty = true; } if (hud.mesh.visible) hud.render(); else ui.render();
-  prune(); netSend(dt); overlay(); drawTV(dt); let back = null; if (race && !inXR() && S.cam !== 'bana' && phase !== 'pause') { const i = Math.max(0, race.cars.findIndex(c => c.dr.human)); view3.z = nearZoom(); back = view3.apply(cam, i, race.cars[i], S.cam, dt); far = true; } else if (far) { far = false; cam.near = .05; cam.up.set(0, 1, 0); cam.fov = 1; cam.updateProjectionMatrix(); }
+  hudT += dt; if (hudT > (inXR() && race ? 1 : .25)) { hudT = 0; hud.dirty = true; if (screen === 'screen' || screen === 'match') ui.dirty = true; } if (!seated) hud.mesh.visible ? hud.render() : ui.render();
+  prune(); netSend(dt); overlay(); drawTV(dt); let back = null; if (race && !inXR() && S.cam !== 'bana' && phase !== 'pause') { const i = Math.max(0, race.cars.findIndex(c => c.dr.human)); view3.z = nearZoom(); view3.info = banner(race.cars[i]); back = view3.apply(cam, i, race.cars[i], S.cam, dt); far = true; } else if (far) { far = false; cam.near = .05; cam.up.set(0, 1, 0); cam.fov = 1; cam.updateProjectionMatrix(); }
   R.render(scene, cam); back?.();
 }
 // Ett fel i en enda bild får aldrig stanna spelet: three slutar rita för gott om slingan kastar ett fel
@@ -303,13 +330,13 @@ let good = 0, lost = false; const cv = $('c');
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; pause('Grafiken startades om.'); tell('Grafiken startar om …'); setTimeout(() => { if (lost) tell('Grafiken stannade. Ladda om sidan för att fortsätta.'); }, 5000); });
 cv.addEventListener('webglcontextrestored', () => { lost = false; tell(''); shrink = Math.max(.6, shrink - .2); stage.q = Math.max(0, stage.q - 1); stage.envKey = ''; stage.setEnv(S.env, S.night); size(); ui.dirty = hud.dirty = true; last = performance.now(); });
 let shrink = 1;
-const size = () => { if (inXR()) return; R.setPixelRatio(Math.min(devicePixelRatio, 2) * shrink); R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+const size = () => { if (inXR()) return; R.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.6 : 2) * shrink); R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
 R.xr.enabled = true; R.xr.setReferenceSpaceType('local-floor');
 async function enterVR(rum) {
-  snd.init(); ar = rum; if (rum) S.env = 'rum'; else if (S.env === 'rum') S.env = 'gp'; save(); preview(); R.xr.setFramebufferScaleFactor([.85, 1.15, 1.35][S.q]); stage.quality(S.q); const s = await navigator.xr.requestSession(rum ? 'immersive-ar' : 'immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] }); aligned = false; settle = 0; await R.xr.setSession(s); R.xr.setFoveation([1, .7, .45][S.q]); s.updateTargetFrameRate?.(72)?.catch?.(() => {}); /* 72 bilder i sekunden ger utrymme för skarpare bild */ $('start').hidden = true; ui.dirty = true; openHost();
+  snd.init(); ar = rum; if (rum) S.env = 'rum'; else if (S.env === 'rum') S.env = 'gp'; save(); preview(); R.xr.setFramebufferScaleFactor([.8, 1, 1.2][S.qv] * S.fs); stage.quality(S.qv); eased = false; const s = await navigator.xr.requestSession(rum ? 'immersive-ar' : 'immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] }); aligned = false; settle = 0; await R.xr.setSession(s); R.xr.setFoveation([1, 1, .6][S.qv]); s.updateTargetFrameRate?.(72)?.catch?.(() => {}); /* 72 bilder i sekunden, jämnt */ $('start').hidden = true; ui.dirty = true; openHost();
   if (rum) R.xr.getReferenceSpace()?.addEventListener('reset', () => { if (inRoom()) { aligned = false; settle = 0; } });
-  s.addEventListener('visibilitychange', () => { if (s.visibilityState !== 'visible') pause(); }); s.addEventListener('end', () => { ar = false; pause(); if (screen === 'placera') go('home'); aligned = false; ui.dirty = true; ctr.forEach(o => { o.ray.visible = o.dot.visible = false; }); setTimeout(() => { size(); $('start').hidden = false; }, 100); });
+  s.addEventListener('visibilitychange', () => { if (s.visibilityState !== 'visible') pause(); }); s.addEventListener('end', () => { ar = false; pause(); if (screen === 'placera') go('home'); aligned = false; ui.dirty = true; ctr.forEach(o => { o.ray.visible = o.dot.visible = false; }); setTimeout(() => { stage.quality(S.q); size(); $('start').hidden = false; }, 100); });
 }
 const enter = rum => enterVR(rum).catch(e => { ar = false; $('note').textContent = (rum ? 'Rummet gick inte att visa: ' : 'VR gick inte att starta: ') + e.message; }); $('vr').onclick = () => enter(false); $('rum').onclick = () => enter(true);
 $('pc').onclick = () => { snd.init(); $('start').hidden = true; };
@@ -317,5 +344,5 @@ $('skarm').onsubmit = e => { e.preventDefault(); location.href = 'skarm.html?kod
 navigator.xr?.isSessionSupported('immersive-ar').then(ok => { $('rum').hidden = !ok; }).catch(() => {});
 if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { $('vr').disabled = !ok; $('note').textContent = ok ? '' : 'Öppna den här sidan i webbläsaren i ditt Quest 2 för att spela i VR.'; }).catch(() => {}); else $('note').textContent = window.isSecureContext ? 'Öppna den här sidan i webbläsaren i ditt Quest 2 för att spela i VR.' : 'VR kräver att sidan öppnas med https.';
 document.addEventListener('visibilitychange', () => { if (document.hidden && !inXR()) pause(); });
-stage.q = S.q; preview(); if (S.players > 1) openHost(); $('load').hidden = true; $('ways').hidden = false; R.setAnimationLoop(loop);
+stage.q = S.q; preview(); for (const t of CUES) if (t) R.initTexture(t); if (S.players > 1) openHost(); $('load').hidden = true; $('ways').hidden = false; R.setAnimationLoop(loop);
 if (/[?&]test/.test(location.search)) window.T = { room, scene, S, stage, ui, hud, ctr, cam, rig, R, go, begin, startHeat, frame, get race() { return race; }, get screen() { return screen; }, get champ() { return champ; }, get host() { return host; }, remote, preview, setPlayers, keys, get build() { return build; }, set build(b) { build = b; } };

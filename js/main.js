@@ -243,7 +243,7 @@ function frame(now) {
   pads(dt); if (race) tickRace(dt); place(dt);
   const st = race ? race.cars : screen === 'build' ? [] : grid(stage.cars); stage.update(phase === 'pause' && race ? 0 : dt, st, race ? race.cars.map(c => c.dr.human && c.dr.assist === 'signal') : []);
   if (!race && screen === 'cars') stage.cars.forEach((m, i) => { m.position.set(S.players > 1 ? (i ? .62 : -.62) : 0, .3, -.15); m.rotation.set(.12, now * .0006 + i, 0); m.scale.setScalar(4.6); m.userData.sh.visible = false; }); else if (stage.cars[0]?.scale.x > 1.1) stage.cars.forEach(m => { m.scale.setScalar(1); m.userData.sh.visible = true; });
-  hudT += dt; if (hudT > .25) { hudT = 0; hud.dirty = true; if (screen === 'screen' || screen === 'match') ui.dirty = true; snd.ambient(stage.env.sound, stage.excite); } if (hud.mesh.visible) hud.render(); else ui.render();
+  hudT += dt; if (hudT > .25) { hudT = 0; hud.dirty = true; if (screen === 'screen' || screen === 'match') ui.dirty = true; } if (hud.mesh.visible) hud.render(); else ui.render();
   netSend(dt); overlay(); drawTV(dt); let back = null; if (race && !inXR() && S.cam !== 'bana' && phase !== 'pause') { const i = Math.max(0, race.cars.findIndex(c => c.dr.human)); back = view3.apply(cam, i, race.cars[i], S.cam, dt); far = true; } else if (far) { far = false; cam.near = .05; cam.up.set(0, 1, 0); cam.fov = 1; cam.updateProjectionMatrix(); }
   R.render(scene, cam); back?.();
 }

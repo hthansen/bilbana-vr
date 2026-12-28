@@ -38,7 +38,7 @@ function frame(now) {
     const menu = !live || live.ph === 'menu'; stage.excite = run ? .5 : .15; stage.update(live?.ph === 'pause' ? 0 : dt, cars, info.cars.map(c => c.assist === 'signal' && c.slot >= 0)); const m = stage.cars[me], c = cars[me]; let back = null; const v = menu || !m || !stage.track.closed ? 'bana' : VY[vy]; let k = Math.min(1, dt * 7);
     if (v === 'bana') { const a = menu ? now * .00008 : 0, d = 2.35 * Math.max(1, 1.5 / cam.aspect); A.set(Math.sin(a) * d, TABLE + 1.35, Math.cos(a) * d); B.set(0, TABLE - .05, menu ? 0 : .12); if (v !== frame.v) k = 1; cam.up.set(0, 1, 0); cam.fov = 50; cam.near = .02; pos.lerp(A, k); look.lerp(B, k); cam.position.copy(pos); cam.lookAt(look); cam.updateProjectionMatrix(); } else back = cv.apply(cam, me, c, v, dt);
     frame.v = v; if (!menu) minimap();
-    if (sound) { cars.forEach((c, i) => snd.engine(i, run && !stale && c.state !== 'off' ? c.v : 0, c.thr || 0, run ? c.slip : 0, i === me ? 0 : .5)); snd.ambient(stage.env.sound, stage.excite); }
+    if (sound) { cars.forEach((c, i) => snd.engine(i, run && !stale && c.state !== 'off' ? c.v : 0, c.thr || 0, run ? c.slip : 0, i === me ? 0 : .5)); }
     R.render(stage.scene, cam); back?.();
   }
 }

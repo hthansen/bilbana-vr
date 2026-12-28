@@ -18,6 +18,7 @@ export class CarView {
     if (mode === 'tv') { const x = Math.sign(m.position.x || 1) * 1.5, z = m.position.z > 0 ? 1.18 : -1.18; A.set(x, TABLE + .42, z); B.copy(m.position); B.y += TABLE; if (this.pos.distanceTo(A) > 1) k = 1; kl = Math.min(1, dt * 14); this.fov(cam, 38); }
     else { // bakifrån; vid en loop klipper vi till en kamera bredvid loopen
       const lp = T0.loopAt(c.d, .12) || T0.loopAt(c.d - .34); if (!!lp !== !!this.lp) k = kl = 1; this.lp = !!lp; T0.pose(c.d - .32, c.side, q); if (lp) { T0.pose(lp.s + .02, 1, q); A.set(q.x + Math.sin(q.a) * .42 * lp.r, q.y + TABLE + .21, q.z - Math.cos(q.a) * .42 * lp.r); B.copy(m.position); B.y += TABLE; } else { A.set(q.x, q.y + TABLE + .19, q.z); T0.pose(c.d + .2, c.side, q); if (q.lp) { B.copy(m.position); B.y += TABLE; } else B.set(q.x, q.y + TABLE + .02, q.z); } if (c.state === 'off') { B.copy(m.position); B.y += TABLE; } this.fov(cam, 64); }
+    m.userData.cueS.visible = m.userData.ring.visible = false; // signalen visas vid skärmkanten i stället
     if (snap) k = kl = 1; this.pos.lerp(A, k); this.look.lerp(B, kl); cam.near = .02; cam.position.copy(this.pos); cam.lookAt(this.look); cam.updateProjectionMatrix(); return () => {};
   }
   fov(cam, f) { cam.fov = cam.aspect < 1 ? Math.min(100, f * 1.35) : f; cam.updateProjectionMatrix(); }

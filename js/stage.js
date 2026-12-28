@@ -36,7 +36,7 @@ export class Stage {
   }
   setCars(list) { // [{id, color, num}]
     const key = JSON.stringify(list); if (key === this.carKey) return; this.carKey = key; this.cars.forEach(disposeCar);
-    this.cars = list.map(c => { const m = makeCar(c.id, c.color, c.num), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cueTex[1], depthTest: false })); s.scale.set(.15, .056, 1); s.visible = false; s.renderOrder = 9; m.add(s); m.userData.cueS = s; this.board.add(m); return m; }); this.quality(this.q);
+    this.cars = list.map(c => { const m = makeCar(c.id, c.color, c.num), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cueTex[1], depthTest: false })); s.scale.set(.1, .0375, 1); s.visible = false; s.renderOrder = 9; m.add(s); m.userData.cueS = s; this.board.add(m); return m; }); this.quality(this.q);
   }
   // Detaljnivå: 2 = rörliga skuggor, gräs och ljussken, 1 = fasta skuggor, 0 = enklast
   quality(q) { this.q = q; const R = this.renderer; R.shadowMap.autoUpdate = q > 1; R.shadowMap.needsUpdate = true; this.cars.forEach(m => m.userData.body.traverse(o => { if (o.isMesh) o.castShadow = q > 1; })); this.env?.G.traverse(o => { if (o.userData.extra) o.visible = q > 0; }); this.dm?.traverse(o => { if (o.userData.extra) o.visible = q > 0; }); }
@@ -61,7 +61,7 @@ export class Stage {
       // Bakvagnen glider ut runt styrpinnen fram
       u.tilt.rotation.y = -sl * .75; u.tilt.position.set(Math.sin(sl * .75) * .045, 0, .045 - Math.cos(sl * .75) * .045); u.sh.rotation.z = -sl * .75; u.sh.visible = s.state !== 'off' || s.offT > 2;
       carLights(m, this.night, s.brk > .1 && s.state !== 'off');
-      const cue = showCue[i] && s.state !== 'off' ? s.cue : 0; u.ring.visible = u.cueS.visible = cue > 0; if (cue) { u.ring.material.color.set(cueCol[cue]); u.cueS.material.map = cueTex[cue]; u.cueS.position.set(0, .1, 0); }
+      const cue = showCue[i] && s.state !== 'off' ? s.cue : 0; u.ring.visible = u.cueS.visible = cue > 0; if (cue) { u.ring.material.color.set(cueCol[cue]); u.cueS.material.map = cueTex[cue]; u.cueS.position.set(0, .075, 0); }
       if (this.night && hc) { const f = lp ? V.copy(BZ).addScaledVector(BY, -.13).normalize() : V.set(Math.sin(ry + u.tilt.rotation.y), -.13, Math.cos(ry + u.tilt.rotation.y)).normalize(); LIT.uHD.value[i].copy(f); LIT.uHP.value[i].set(x + f.x * .03, y + TABLE + .024, z + f.z * .03); hc.set('#ffedc4').multiplyScalar(s.state === 'off' ? .6 : 2.6); } else hc?.setRGB(0, 0, 0);
     });
     for (let i = this.cars.length; i < 2; i++) LIT.uHC.value[i].setRGB(0, 0, 0);

@@ -5,8 +5,8 @@
 <title>Bilbana VR</title>
 <meta name="claude:search" content="Bilbana VR är ett bilbanespel i 3D. Man gasar och bromsar bilar som går i spår på en bana på ett bord, bygger egna banor och kör lopp, cup, grand prix och miniturnering. Tre miljöer, dag och kväll. Slot car racing game, bilbana som Scalextric.">
 <meta name="description" content="Bilbana i VR för Meta Quest 2. Bygg egna banor, välj bil och kör mot varandra.">
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="css.css?v=0ac5acff">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","./js/audio.js":"./js/audio.js?v=0ac5acff","./js/cars.js":"./js/cars.js?v=0ac5acff","./js/champ.js":"./js/champ.js?v=0ac5acff","./js/env.js":"./js/env.js?v=0ac5acff","./js/geo.js":"./js/geo.js?v=0ac5acff","./js/kupe.js":"./js/kupe.js?v=0ac5acff","./js/main.js":"./js/main.js?v=0ac5acff","./js/net.js":"./js/net.js?v=0ac5acff","./js/pads.js":"./js/pads.js?v=0ac5acff","./js/rum.js":"./js/rum.js?v=0ac5acff","./js/screen.js":"./js/screen.js?v=0ac5acff","./js/sim.js":"./js/sim.js?v=0ac5acff","./js/stage.js":"./js/stage.js?v=0ac5acff","./js/track.js":"./js/track.js?v=0ac5acff","./js/trackmesh.js":"./js/trackmesh.js?v=0ac5acff","./js/ui.js":"./js/ui.js?v=0ac5acff","./js/views.js":"./js/views.js?v=0ac5acff"}}</script>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="css.css?v=2553d237">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","./js/audio.js":"./js/audio.js?v=2553d237","./js/cars.js":"./js/cars.js?v=2553d237","./js/champ.js":"./js/champ.js?v=2553d237","./js/env.js":"./js/env.js?v=2553d237","./js/gast.js":"./js/gast.js?v=2553d237","./js/geo.js":"./js/geo.js?v=2553d237","./js/kupe.js":"./js/kupe.js?v=2553d237","./js/main.js":"./js/main.js?v=2553d237","./js/net.js":"./js/net.js?v=2553d237","./js/pads.js":"./js/pads.js?v=2553d237","./js/rum.js":"./js/rum.js?v=2553d237","./js/screen.js":"./js/screen.js?v=2553d237","./js/sim.js":"./js/sim.js?v=2553d237","./js/stage.js":"./js/stage.js?v=2553d237","./js/track.js":"./js/track.js?v=2553d237","./js/trackmesh.js":"./js/trackmesh.js?v=2553d237","./js/ui.js":"./js/ui.js?v=2553d237","./js/views.js":"./js/views.js?v=2553d237"}}</script>
 </head>
 <body class="spel">
 <canvas id="c"></canvas>
@@ -25,11 +25,11 @@
   <div id="ways" hidden>
     <p>Gasa med avtryckaren, bromsa före kurvan och håll bilen kvar i spåret.</p>
     <div class="row"><button id="vr" class="go" disabled>Starta i VR</button><button id="rum" class="go" hidden>Spela i ditt rum</button><button id="pc">Spela här på skärmen</button></div>
-    <form id="skarm"><label for="kod">Kör med mot ett headset: skriv koden som visas där</label><div class="row"><input id="kod" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off"><button>Anslut</button></div></form>
+    <form id="skarm"><label for="kod">Vill du vara med i någon annans lopp? Skriv koden som visas i deras headset</label><div class="row"><input id="kod" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off"><button>Anslut</button></div></form>
     <p id="note" role="status"></p>
   </div>
 </div></main>
 <script>addEventListener('error',e=>{const l=document.getElementById('load');if(!l.hidden)l.textContent='Något gick fel när spelet laddades: '+(e.message||'en fil saknas')})</script>
-<script type="module" src="js/main.js?v=0ac5acff"></script>
+<script type="module" src="js/main.js?v=2553d237"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@ export class Host {
   async open() {
     try { await load(); } catch { this.set('Kunde inte ladda kopplingen'); return; } if (this.dead) return;
     const p = this.peer = new window.Peer(PRE + this.code);
-    p.on('open', () => { this.tries = 0; this.set('Väntar på telefoner och skärmar'); }); p.on('disconnected', () => { if (!this.dead) setTimeout(() => { try { p.reconnect(); } catch {} }, 3000); });
+    p.on('open', () => { this.tries = 0; this.set('Redo, väntar på spelare'); }); p.on('disconnected', () => { if (!this.dead) setTimeout(() => { try { p.reconnect(); } catch {} }, 3000); });
     p.on('error', e => { if (e.type === 'unavailable-id') { /* koden är kvar från förra gången en liten stund, så försök igen i stället för att byta kod */ p.destroy(); this.tries = (this.tries || 0) + 1; this.set('Startar'); if (this.tries > 15) this.on.newCode?.(); else setTimeout(() => { if (!this.dead) this.open(); }, 5000); } else { this.set('Ingen kontakt med kopplingstjänsten. Kolla nätet.'); if (p.destroyed && !this.dead) setTimeout(() => this.open(), 5000); } });
     p.on('connection', c => { c.on('open', () => { this.conns.add(c); this.set(this.count + (this.count > 1 ? ' anslutna' : ' ansluten')); }); c.on('data', m => this.on.msg(m, r => c.open && c.send(r))); const bye = () => { this.conns.delete(c); this.set(this.count ? this.count + ' kvar anslutna' : 'Enheten kopplades från'); }; c.on('close', bye); c.on('error', bye); });
   }

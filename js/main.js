@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import qrcode from '../lib/qrcode.mjs';
 import { Stage, CUES } from './stage.js';
-import { Kupe, REAL, EYE } from './kupe.js';
+import { Seat, REAL } from './kupe.js';
 import { ENVS, TABLE } from './env.js';
 import { PRESETS, PIECES, LEVEL, Track, analyse, canPlace, complete, randomTrack, dims, topOf, scaleOf } from './track.js';
 import { CARS, ASSISTS, NOTES, Race } from './sim.js';
@@ -80,8 +80,8 @@ const VIEWS = {
   home(p) {
     p.text('Bilbana VR', 60, 128, 104, { b: true }); p.map(byId(S.tracks[0]), 1040, 44, 290, 104, C.go, { lw: 8 });
     p.text('Vad vill du köra?', 60, 206, 34, { c: C.dim }); Object.entries(MODES).forEach(([k, m], i) => p.btn(k, 60 + (i % 2) * 400, 226 + (i / 2 | 0) * 142, 384, 126, m.name, () => { S.mode = k; if (k === 'gp' && S.tracks.length < 2) S.tracks = ['ovalen', 'bron', 'storapriset']; go('track'); }, { sub: m.text, size: 48, center: false }));
-    p.text('Hur många spelar?', 900, 206, 34, { c: C.dim }); [1, 2, 3, 4].forEach(n => p.btn('pl' + n, 900 + (n - 1) * 112, 226, 104, 84, n, () => { setPlayers(n); preview(); }, { sel: S.players === n, size: 52 })); p.text(['Mot datorn', touch && !inXR() ? 'På samma skärm, eller var sin telefon' : 'En kontroll var, eller egen telefon', 'De andra kör på telefon eller iPad', 'De andra kör på telefon eller iPad'][S.players - 1], 900, 346, 28, { c: C.dim, w: 440 });
-    p.btn('scr', 900, 368, 440, 126, 'Anslut telefon eller iPad', () => { openHost(); go('screen'); }, { sub: `Kod ${S.code}` + (host?.count ? `, ${host.count} ansluten` + (host.count > 1 ? 'a' : '') : ''), size: 38 });
+    p.text('Hur många spelar?', 900, 206, 34, { c: C.dim }); [1, 2, 3, 4].forEach(n => p.btn('pl' + n, 900 + (n - 1) * 112, 226, 104, 84, n, () => { setPlayers(n); preview(); }, { sel: S.players === n, size: 52 })); p.text(['Mot datorn', touch && !inXR() ? 'På samma skärm, eller var sin telefon' : 'En kontroll var, eller egen telefon', 'De andra kör på telefon, iPad eller Quest', 'De andra kör på telefon, iPad eller Quest'][S.players - 1], 900, 346, 28, { c: C.dim, w: 440 });
+    p.btn('scr', 900, 368, 440, 126, 'Anslut fler spelare', () => { openHost(); go('screen'); }, { sub: trial ? 'Telefon, iPad eller Quest' : `Kod ${S.code}` + (host?.count ? `, ${host.count} ansluten` + (host.count > 1 ? 'a' : '') : ''), size: 38 });
     p.btn('build', 60, 526, 784, 104, 'Bygg egen bana', () => { build = fresh(inRoom() ? 1 : 0); go('build'); }, { size: 48 });
     p.btn('set', 900, 526, 440, 104, 'Styrning och ljud', () => go('settings'), { size: 40 });
     p.text(inXR() ? 'Avtryckaren är gasen. Greppknappen på sidan är bromsen.' : touch ? 'Håll fingret på GAS. Dra uppåt för mer fart, nedåt för mindre.' : 'Spelare 1: W gas, S broms.  Spelare 2: ↑ gas, ↓ broms.', 60, 712, 36); p.text(inRoom() ? 'Greppknappen flyttar banan när menyn är uppe. Styrspaken framåt och bakåt zoomar. B eller Y: paus.' : inXR() ? 'Styrspak: framåt och bakåt zoomar, i sidled flyttar dig runt bordet. B eller Y: paus.' : touch ? 'BROMS sitter på andra sidan. Byt kameravy med Vy, zooma med + och –.' : 'Dra med musen för att titta runt, rulla för att zooma. P: paus. V: byt kameravy.', 60, 760, 32, { c: C.dim });
@@ -131,9 +131,11 @@ const VIEWS = {
     p.btn('next', 980, 762, 360, 90, done ? 'Till menyn' : 'Nästa lopp', next, { go: true, size: 46 }); if (!done) p.btn('back', 60, 772, 300, 76, 'Avbryt tävlingen', quit, { size: 32 });
   },
   screen(p) {
-    const url = new URL('skarm.html?kod=' + S.code, location.href).href; p.text('Anslut telefon eller iPad', 60, 112, 78, { b: true }); p.text('Öppna adressen på telefonen, på samma wifi som headsetet, och skriv koden.', 60, 176, 34); p.text('Koden är alltid densamma, så telefonen minns den till nästa gång.', 60, 220, 34, { c: C.dim });
-    p.text(addr(), 60, 296, 44, { b: true, w: 780 }); p.text([...S.code].join(' '), 60, 446, 160, { b: true, c: C.go }); p.text(host?.count ? '' : host?.status || '', 560, 430, 30, { c: C.dim, w: 280 });
-    [0, 1, 2, 3].forEach(i => { const on = i < S.players, X = 60 + (i % 2) * 400, Y = 490 + (i >> 1) * 104; p.box(X, Y, 384, 90, '#0f323b', 16); p.box(X, Y, 10, 90, on ? C.p[i] : C.line, 5); p.text('Spelare ' + (i + 1), X + 28, Y + 40, 34, { b: true, c: on ? C.p[i] : C.dim }); p.text(!on ? 'Ledig plats' : !local(i) ? remoteAt(i) ? 'Telefon eller iPad' : 'Väntar på telefon' : inXR() ? 'Kontroll' : 'Här', X + 28, Y + 74, 27, { c: C.dim }); });
+    const url = new URL('skarm.html?kod=' + S.code, location.href).href; p.text('Anslut fler spelare', 60, 112, 78, { b: true });
+    if (trial) { ['Här i Claude går det inte att koppla ihop enheter. Spela på den riktiga sidan i stället.', 'Öppna den här adressen i ditt Quest, och sedan på den andra enheten:'].forEach((t, i) => p.text(t, 60, 200 + i * 48, 36)); p.text(HOME, 60, 360, 64, { b: true, c: C.go, w: 1280 }); return foot(p, () => go(heat ? 'match' : 'home')); }
+    p.text('1. Öppna adressen på telefonen, iPaden eller den andra Questen. Samma wifi.', 60, 172, 34); p.text('2. Skriv koden och tryck på Anslut. 3. Tryck på Kör en bil. Klart!', 60, 218, 34);
+    p.text(addr(), 60, 290, 44, { b: true, w: 780 }); p.text([...S.code].join(' '), 60, 446, 160, { b: true, c: C.go }); p.text(host?.count ? '' : host?.status || '', 560, 430, 30, { c: C.dim, w: 280 });
+    [0, 1, 2, 3].forEach(i => { const on = i < S.players, X = 60 + (i % 2) * 400, Y = 490 + (i >> 1) * 104; p.box(X, Y, 384, 90, '#0f323b', 16); p.box(X, Y, 10, 90, on ? C.p[i] : C.line, 5); p.text('Spelare ' + (i + 1), X + 28, Y + 40, 34, { b: true, c: on ? C.p[i] : C.dim }); p.text(!on ? 'Ledig plats' : !local(i) ? remoteAt(i) ? remoteAt(i).vr ? 'Quest, ansluten' : 'Telefon eller iPad, ansluten' : 'Väntar på anslutning' : inXR() ? 'Kontroll' : 'Här', X + 28, Y + 74, 27, { c: C.dim }); });
     const q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(), s = Math.floor(400 / (n + 4)), W = s * (n + 4), x = 1340 - W, y = 250; p.box(x, y, W, W, '#fff', 12); p.g.fillStyle = '#000'; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (q.isDark(i, j)) p.g.fillRect(x + (j + 2) * s, y + (i + 2) * s, s, s);
     foot(p, () => go(heat ? 'match' : 'home')); if (!inXR()) p.btn('open', 980, 762, 360, 90, 'Öppna i ny flik', () => window.open(url, '_blank'), { size: 38 });
   },
@@ -185,7 +187,7 @@ function pads(dt) {
     const gp = o.src?.gamepad, b = gp?.buttons; if (!b) { o.trig = o.grip = 0; o.ray.visible = o.dot.visible = false; continue; } o.trig = b[0]?.value || 0; o.grip = b[1]?.value || 0; const slot = slotOf(o); o.trg.position.set(0, -.002 , -.03 + o.trig * .012); o.trg.material.color.set(slot < 0 ? '#59656b' : C.p[slot]);
     const car = race?.cars.find(c => c.dr.human && c.dr.slot === slot), cue = car && car.dr.assist !== 'off' ? car.cue : 0; o.led.material.color.set(cue === 3 ? '#2fd06a' : cue === 2 ? '#ff2a1c' : cue === 1 ? '#ffb000' : '#1d4a3a');
     const tvb = !!b[4]?.pressed; if (tvb && !o.tb && screen === 'placera' && inRoom()) { const h = o.g.position.y - room.pos.y - .025; room.bed = h < .1 ? 0 : Math.min(1.2, +h.toFixed(2)); keepRoom(); ui.dirty = true; snd.ev({ t: 'click' }); } else if (tvb && !o.tb) { const l = ['', 'inne', 'bak']; S.tv = l[(l.indexOf(S.tv) + 1) % 3]; save(); ui.dirty = true; } o.tb = tvb; const press = !!b[5]?.pressed; if (press && !o.btn && race) screen === 'race' ? pause() : screen === 'pause' && resume(); o.btn = press;
-    if (b[3]?.pressed && !o.sc) { if (sits()) head = null; else { aligned = false; settle = 5; } } o.sc = !!b[3]?.pressed; // tryck in styrspaken: ställ om mitt för bordet
+    if (b[3]?.pressed && !o.sc) { if (sits()) chair.recenter(); else { aligned = false; settle = 5; } } o.sc = !!b[3]?.pressed; // tryck in styrspaken: ställ om mitt för bordet
     const ax = gp.axes[2] ?? 0, ay = gp.axes[3] ?? 0, st = Math.abs(ax) > .6, up = Math.abs(ay) > .5 && Math.abs(ay) > Math.abs(ax); if (sits()) { if (up) S.sy = clamp((S.sy || 0) - ay * dt * .25, -.3, .3); } else if (st && !up && !o.stick) { if (!inRoom()) seatT += Math.sign(ax) * Math.PI / 6; else if (menu) { room.ry += Math.sign(ax) * Math.PI / 12; keepRoom(); ui.dirty = true; } } o.stick = st;
     if (up && !sits()) { zoomBy(Math.exp(-ay * dt * .9)); o.zoom = true; } else if (o.zoom && !sits()) { o.zoom = false; if (inRoom()) keepRoom(); else save(); } // styrspaken framåt gör banan större, bakåt mindre
     o.ray.visible = menu; o.dot.visible = false; if (menu) { M4.extractRotation(o.c.matrixWorld); ray.ray.origin.setFromMatrixPosition(o.c.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(M4); const h = ray.intersectObject(ui.mesh)[0]; o.uv = h?.uv; o.ray.scale.z = h ? h.distance / rig.scale.x : 1.5; o.dot.scale.setScalar(rig.scale.x); if (h) { o.dot.visible = true; o.dot.position.copy(h.point); } }
@@ -222,21 +224,12 @@ function drawTV(dt) {
 }
 
 // ---------- Sitta i bilen (i headsetet) ----------
-// Spelaren krymps till bilens skala och följer med den. Vid en avåkning stannar man kvar på banan, för att snurra med mår man illa av.
-const me = () => race.cars.findIndex(c => c.dr.human && local(c.dr.slot)), sits = () => inXR() && S.tv === 'inne' && !!race && screen === 'race' && me() >= 0;
-let kupe = null, kupeFor = null, head = null, seated = false; const SP = new THREE.Vector3(), SQ = new THREE.Quaternion(), TURN = new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, Math.PI), HQ = new THREE.Quaternion(), sq = {};
+const me = () => race.cars.findIndex(c => c.dr.human && local(c.dr.slot)), sits = () => inXR() && S.tv === 'inne' && !!race && screen === 'race' && me() >= 0, chair = new Seat(stage, rig, cam);
 const banner = c => ({ v: c.v, thr: c.thr, brk: c.brk, cue: c.cue, note: shown(c), pace: c.pace, off: c.state === 'off' && c.offT < 1.9, end: !!c.finish, lights: phase === 'count' ? Math.max(0, Math.min(5, cnt / .7 | 0)) : undefined, lap: `${Math.min(S.laps, c.laps + 1)}/${S.laps}`, pos: race.cars.length > 1 ? race.order().indexOf(c) : undefined, gap: race.cars.length > 1 && phase !== 'count' ? race.order()[0] === c ? '+' + race.gap().toFixed(1).replace('.', ',') : '–' + race.behind(c).toFixed(1).replace('.', ',') : '' });
-function sitDown(dt) { // anropas efter stage.update, när bilarna står på sina platser
-  const on = sits(); if (!on) { if (seated) { seated = false; if (kupe) kupe.g.visible = false; rig.rotation.set(0, 0, 0); cam.near = .05; cam.far = 130; cam.updateProjectionMatrix(); aligned = false; settle = 0; ctr.forEach(o => { o.hand.visible = !!o.src?.gamepad; }); } return; }
-  const i = me(), c = race.cars[i], m = stage.cars[i], K = stage.board.scale.x, first = !seated; if (kupeFor !== m) { kupe?.dispose(); kupe = new Kupe(m.userData.color); kupeFor = m; stage.board.add(kupe.g); }
-  if (first) { seated = true; head = null; cam.near = .08; cam.far = 130 / (REAL * K); cam.updateProjectionMatrix(); }
-  if (c.state !== 'off' || first) { SP.copy(m.position); const t = Math.min(1, dt * (sq.u ? 22 : 14)); if (first || c.wasOff) SQ.copy(m.quaternion); else SQ.slerp(m.quaternion, t); c.wasOff = false; } else c.wasOff = true;
-  stage.track.pose(c.d, c.side, sq); m.visible = false; kupe.g.visible = true; kupe.g.position.copy(SP); kupe.g.quaternion.copy(SQ); kupe.update(banner(c), sq.k || 0, c.slide, dt); ctr.forEach(o => { o.hand.visible = false; });
-  if (!head) { E.setFromQuaternion(cam.quaternion, 'YXZ'); head = { p: cam.position.clone(), y: E.y }; } const s = REAL * K; rig.scale.setScalar(s);
-  rig.quaternion.copy(SQ).multiply(TURN).multiply(HQ.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, -head.y)); H.copy(EYE).applyQuaternion(SQ).add(SP).multiplyScalar(K); H.y += TABLE; rig.position.copy(H).sub(SP2.copy(head.p).setY(head.p.y - (S.sy || 0)).applyQuaternion(rig.quaternion).multiplyScalar(s));
-  uiRoot.visible = false; if (stage.env.bak) stage.env.bak.visible = true;
+function sitDown(dt) {
+  if (!sits()) { if (chair.leave()) { aligned = false; settle = 0; ctr.forEach(o => { o.hand.visible = !!o.src?.gamepad; }); } return; }
+  const i = me(), c = race.cars[i]; chair.ride(stage.cars[i], c, banner(c), dt, S.sy); ctr.forEach(o => { o.hand.visible = false; }); uiRoot.visible = false;
 }
-const SP2 = new THREE.Vector3();
 
 // ---------- Mus och tangenter på datorn ----------
 let yaw = 0, pitch = 0, drag = null; const mp = new THREE.Vector2();
@@ -249,7 +242,7 @@ addEventListener('keydown', e => { if (!$('start').hidden) return; keys[e.code] 
 // ---------- Skärmen för spelare två ----------
 let host = null, setupVer = 1, netT = 0, boardMsg = null;
 // Telefoner och plattor som kör en egen bil: id -> { slot, g, b, at }
-const remote = new Map(), remoteAt = i => { for (const r of remote.values()) if (r.slot === i) return r; return null; }, local = i => i < 2 && !remoteAt(i), missing = d => d.human && d.slot > 1 && !remoteAt(d.slot), addr = () => location.host + location.pathname.replace(/index\.html$/, '');
+const remote = new Map(), remoteAt = i => { for (const r of remote.values()) if (r.slot === i) return r; return null; }, local = i => i < 2 && !remoteAt(i), missing = d => d.human && d.slot > 1 && !remoteAt(d.slot), HOME = 'hthansen.github.io/bilbana-vr/', trial = !/(\.github\.io|^localhost|^127\.0\.0\.1)$/.test(location.hostname), addr = () => trial ? HOME : location.host + location.pathname.replace(/index\.html$/, '');
 const fresh = g => ({ id: 'ny', name: 'Ny bana', x: g ? 4 : 3, z: g ? 8 : 5, d: 0, p: 'ss', g }), bedLevel = def => Math.max(2, Math.round(room.bed / (perLevel(def) * 1.2)));
 function setPlayers(n) { S.players = n; for (const [id, r] of remote) if (r.slot >= n) remote.delete(id); if (n > 1) openHost(); setupVer++; save(); ui.dirty = true; }
 function claim(m) { // en telefon hör av sig ungefär en gång i sekunden och talar om vilken bil den vill ha
@@ -258,6 +251,7 @@ function claim(m) { // en telefon hör av sig ungefär en gång i sekunden och t
     const free = () => [2, 3, 1].find(i => i < S.players && !remoteAt(i)); let slot = free(); if (slot === undefined && !race && screen !== 'match' && !champ && S.players < 4) { S.players++; slot = free(); save(); } if (slot === undefined) return;
     r = { slot, g: 0, b: 0, at: now }; remote.set(m.id, r); setupVer++; ui.dirty = true; if (!race) preview();
   }
+  if (r.vr !== !!m.vr) { r.vr = !!m.vr; ui.dirty = true; }
   r.at = now; const p = S.p[r.slot], car = clamp(m.car | 0, 0, CARS.length - 1), color = COLORS.includes(m.color) ? m.color : null, assist = ASSISTS.some(a => a.id === m.assist) ? m.assist : 'signal';
   if (!race && (p.car !== car || p.color !== color || p.assist !== assist)) { Object.assign(p, { car, color, assist }); save(); const d = heat?.find(d => d.human && d.slot === r.slot); if (d) Object.assign(d, human(r.slot)); setupVer++; ui.dirty = true; preview(); }
 }
@@ -267,7 +261,7 @@ function openHost() { if (host) return; host = new Host(S.code, { msg: onNet, st
 const setup = () => ({ t: 'setup', v: setupVer, who: Object.fromEntries([...remote].map(([id, r]) => [id, r.slot])), env: S.env, night: S.night, def: stage.def, laps: S.laps, two: S.players > 1, cars: race ? race.cars.map(c => ({ id: c.dr.car.id, color: c.dr.color, num: c.dr.human ? c.dr.slot + 1 : 7, name: c.dr.name, slot: c.dr.human ? c.dr.slot : -1, assist: c.dr.assist, side: c.side })) : [], title: champ ? `${MODES[champ.mode].name}: ${champ.title}` : 'Snabblopp', board: boardMsg });
 function netBoard() { boardMsg = screen === 'home' ? null : { title: screen === 'result' ? (result.rows.length > 1 ? `${result.rows[0].name} vinner!` : 'I mål!') : `${champ?.champion?.name || ''} vinner!`, rows: champ && champ.mode !== 'cup' ? champ.standings().map(d => [d.name, d.pts + ' p', d.human ? d.slot : -1]) : (result?.rows || []).map(r => [r.name, r.dnf ? 'ej i mål' : clock(r.time), r.slot]) }; setupVer++; }
 const r3 = v => Math.round(v * 1000) / 1000;
-function netSend(dt) { if (!host?.count) return; netT += dt; if (netT < (race ? 1 / 30 : .5)) return; netT = 0; host.send({ t: 's', v: setupVer, ph: race ? phase : 'menu', time: r3(race?.time || 0), n: cnt, gap: r3(race?.gap() || 0), lead: race ? race.cars.indexOf(race.order()[0]) : 0, o: race ? race.order().map(c => c.i) : [], gs: race ? race.cars.map(c => r3(race.behind(c))) : [], c: race?.cars.map(c => [r3(c.d), r3(c.v), r3(c.slide), r3(c.slip), c.state === 'off' ? 1 : 0, r3(c.offT), c.off ? [r3(c.off.v), c.off.dir, r3(c.off.d)] : 0, c.brk > .1 ? 1 : 0, c.cue, c.laps, r3(c.best), r3(c.lapTimes[c.lapTimes.length - 1] || 0), r3(c.finish), r3(c.thr), c.dr.assist === 'auto' ? 0 : c.note]) || [] }); }
+function netSend(dt) { if (!host?.count) return; netT += dt; if (netT < (race ? 1 / 30 : .5)) return; netT = 0; host.send({ t: 's', v: setupVer, ph: race ? phase : 'menu', time: r3(race?.time || 0), n: cnt, gap: r3(race?.gap() || 0), lead: race ? race.cars.indexOf(race.order()[0]) : 0, o: race ? race.order().map(c => c.i) : [], gs: race ? race.cars.map(c => r3(race.behind(c))) : [], c: race?.cars.map(c => [r3(c.d), r3(c.v), r3(c.slide), r3(c.slip), c.state === 'off' ? 1 : 0, r3(c.offT), c.off ? [r3(c.off.v), c.off.dir, r3(c.off.d)] : 0, c.brk > .1 ? 1 : 0, c.cue, c.laps, r3(c.best), r3(c.lapTimes[c.lapTimes.length - 1] || 0), r3(c.finish), r3(c.thr), c.dr.assist === 'auto' ? 0 : c.note, r3(c.pace || 0)]) || [] }); }
 
 // ---------- Huvudslingan ----------
 let last = 0, hudT = 0, eased = false; const fps = { n: 0, t: 0, low: 0 }, H = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
@@ -288,7 +282,7 @@ function tickRace(dt) {
   if (inXR() && race && phase !== 'pause') { const miss = race.cars.find(c => c.dr.human && local(c.dr.slot) && !ctr.some(o => o.src?.gamepad && slotOf(o) === c.dr.slot)); lostT = miss ? lostT + dt : 0; if (lostT > 1.5) { lostT = 0; pause(`${miss.dr.name}s kontroll har somnat. Tryck på en knapp på den.`); } }
 }
 function place(dt) { // var spelaren och panelerna står
-  uiRoot.visible = true; if (sits() && seated) return;
+  uiRoot.visible = true; if (sits() && chair.on) return;
   const rm = inRoom(), env = stage.env; if (env?.bak) { env.bak.visible = !rm; env.ram.visible = rm && (screen === 'build' || screen === 'placera' || !!room.hold); }
   if (rm) {
     const menu = screen !== 'race'; if (!aligned && ++settle > 6) { room.front(cam); aligned = true; } room.apply(rig, uiRoot, cam, dt); ui.mesh.visible = menu; hud.mesh.visible = !menu; const by = room.pos.y, eye = room.eye;
@@ -312,10 +306,10 @@ function frame(now) {
     else if (got < 50) { if (shrink > .8) { shrink -= .2; size(); } else if (stage.q > 0) stage.quality(stage.q - 1); else if (shrink > .6) { shrink -= .2; size(); } }
   }
   pads(dt); if (race) tickRace(dt); place(dt);
-  ZK.value = 1 / rig.scale.x; stage.pts.material.size = .012 / rig.scale.x; stage.cueK = seated ? REAL * stage.board.scale.x * 5 : rig.scale.x; const st = race ? race.cars : screen === 'build' ? [] : grid(stage.cars); stage.update(phase === 'pause' && race ? 0 : dt, st, race ? race.cars.map(c => c.dr.human && local(c.dr.slot) ? shown(c) : 0) : []);
+  ZK.value = 1 / rig.scale.x; stage.pts.material.size = .012 / rig.scale.x; stage.cueK = chair.on ? REAL * stage.board.scale.x * 5 : rig.scale.x; const st = race ? race.cars : screen === 'build' ? [] : grid(stage.cars); stage.update(phase === 'pause' && race ? 0 : dt, st, race ? race.cars.map(c => c.dr.human && local(c.dr.slot) ? shown(c) : 0) : []);
   sitDown(dt);
   if (!race && screen === 'cars') stage.cars.forEach((m, i) => { const n = stage.cars.length, K = stage.track.k; m.position.set((i - (n - 1) / 2) * (n > 2 ? .8 : 1.24) / K, .3 / K, -.15 / K); m.rotation.set(.12, now * .0006 + i, 0); m.scale.setScalar(4.6 / K); m.userData.sh.visible = false; }); else if (stage.cars.some(m => m.scale.x > 1.1)) stage.cars.forEach(m => { m.scale.setScalar(1); m.userData.sh.visible = true; });
-  hudT += dt; if (hudT > (inXR() && race ? 1 : .25)) { hudT = 0; hud.dirty = true; if (screen === 'screen' || screen === 'match') ui.dirty = true; } if (!seated) hud.mesh.visible ? hud.render() : ui.render();
+  hudT += dt; if (hudT > (inXR() && race ? 1 : .25)) { hudT = 0; hud.dirty = true; if (screen === 'screen' || screen === 'match') ui.dirty = true; } if (!chair.on) hud.mesh.visible ? hud.render() : ui.render();
   prune(); netSend(dt); overlay(); drawTV(dt); let back = null; if (race && !inXR() && S.cam !== 'bana' && phase !== 'pause') { const i = Math.max(0, race.cars.findIndex(c => c.dr.human)); view3.z = nearZoom(); view3.info = banner(race.cars[i]); back = view3.apply(cam, i, race.cars[i], S.cam, dt); far = true; } else if (far) { far = false; cam.near = .05; cam.up.set(0, 1, 0); cam.fov = 1; cam.updateProjectionMatrix(); }
   R.render(scene, cam); back?.();
 }
@@ -342,7 +336,8 @@ const enter = rum => enterVR(rum).catch(e => { ar = false; $('note').textContent
 $('pc').onclick = () => { snd.init(); $('start').hidden = true; };
 $('skarm').onsubmit = e => { e.preventDefault(); location.href = 'skarm.html?kod=' + encodeURIComponent($('kod').value.trim()); };
 navigator.xr?.isSessionSupported('immersive-ar').then(ok => { $('rum').hidden = !ok; }).catch(() => {});
-if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { $('vr').disabled = !ok; $('note').textContent = ok ? '' : 'Öppna den här sidan i webbläsaren i ditt Quest 2 för att spela i VR.'; }).catch(() => {}); else $('note').textContent = window.isSecureContext ? 'Öppna den här sidan i webbläsaren i ditt Quest 2 för att spela i VR.' : 'VR kräver att sidan öppnas med https.';
+if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { $('vr').disabled = !ok; $('note').textContent = ok || trial ? $('note').textContent : 'Öppna den här sidan i webbläsaren i ditt Quest 2 för att spela i VR.'; }).catch(() => {}); else $('note').textContent = window.isSecureContext ? 'Öppna den här sidan i webbläsaren i ditt Quest 2 för att spela i VR.' : 'VR kräver att sidan öppnas med https.';
 document.addEventListener('visibilitychange', () => { if (document.hidden && !inXR()) pause(); });
+if (trial) { $('skarm').hidden = true; $('note').textContent = `VR och fler spelare fungerar på ${HOME}`; }
 stage.q = S.q; preview(); for (const t of CUES) if (t) R.initTexture(t); if (S.players > 1) openHost(); $('load').hidden = true; $('ways').hidden = false; R.setAnimationLoop(loop);
 if (/[?&]test/.test(location.search)) window.T = { room, scene, S, stage, ui, hud, ctr, cam, rig, R, go, begin, startHeat, frame, get race() { return race; }, get screen() { return screen; }, get champ() { return champ; }, get host() { return host; }, remote, preview, setPlayers, keys, get build() { return build; }, set build(b) { build = b; } };

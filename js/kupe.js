@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Builder, loft, mat4 } from './geo.js';
 import { NOTES } from './sim.js';
+import { TABLE } from './env.js';
 export const UNIT = .0092, REAL = UNIT / .36, EYE = new THREE.Vector3(0, .0282, -.0075), KMH = 105; // REAL: hur många av banans meter det går på en meter i kupén
 const COL = ['', '#ffb000', '#ff2a1c', '#2fd06a', '#2fd06a', '#8fd3ff', '#ff7a1a'], UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), P = new THREE.Vector3(), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const F = (s, b = true) => b ? `italic 800 ${s}px 'Barlow Condensed', 'Arial Narrow', sans-serif` : `600 ${s}px 'Barlow Condensed', 'Arial Narrow', sans-serif`;
@@ -71,4 +72,21 @@ export class Kupe {
   // k: kurvans krökning där bilen är, slide: hur mycket bakvagnen släpper (då rattar man emot)
   update(d, k, slide, dt) { const want = clamp(k * .2 + slide * .8, -1.15, 1.15); this.pose(this.spin + (want - this.spin) * Math.min(1, dt * 9)); this.dash.set(d, dt); }
   dispose() { this.g.removeFromParent(); this.g.traverse(o => o.geometry?.dispose()); this.dash.tex.dispose(); this.scr.material.dispose(); Object.values(this.M).forEach(m => m.dispose()); }
+}
+
+// Sätter spelaren i bilen: krymper hen till bilens skala och låter hen följa med. Vid en avåkning stannar man kvar på banan, för att snurra med mår man illa av.
+const TURN = new THREE.Quaternion().setFromAxisAngle(UP, Math.PI), HQ = new THREE.Quaternion(), E = new THREE.Euler(), H = new THREE.Vector3();
+export class Seat {
+  constructor(stage, rig, cam) { this.stage = stage; this.rig = rig; this.cam = cam; this.on = false; this.head = null; this.k = null; this.for = null; this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.o = {}; }
+  recenter() { this.head = null; }
+  leave() { if (!this.on) return false; this.on = false; if (this.k) this.k.g.visible = false; this.rig.rotation.set(0, 0, 0); this.cam.near = .05; this.cam.far = 130; this.cam.updateProjectionMatrix(); return true; }
+  // Anropas efter stage.update, när bilarna står på sina platser. c: bilens läge, info: det panelen visar, sy: hur mycket högre man vill sitta
+  ride(m, c, info, dt, sy = 0) {
+    const { stage, rig, cam } = this, K = stage.board.scale.x, first = !this.on, s = REAL * K; if (this.for !== m) { this.k?.dispose(); this.k = new Kupe(m.userData.color); this.for = m; stage.board.add(this.k.g); }
+    if (first) { this.on = true; this.head = null; cam.near = .08; cam.far = 130 / s; cam.updateProjectionMatrix(); }
+    if (c.state !== 'off' || first) { this.p.copy(m.position); if (first || this.off) this.q.copy(m.quaternion); else this.q.slerp(m.quaternion, Math.min(1, dt * (this.o.u ? 22 : 14))); this.off = false; } else this.off = true;
+    stage.track.pose(c.d, c.side, this.o); m.visible = false; const g = this.k.g; g.visible = true; g.position.copy(this.p); g.quaternion.copy(this.q); this.k.update(info, this.o.k || 0, c.slide || 0, dt);
+    if (!this.head) { E.setFromQuaternion(cam.quaternion, 'YXZ'); this.head = { p: cam.position.clone(), y: E.y }; } rig.scale.setScalar(s);
+    rig.quaternion.copy(this.q).multiply(TURN).multiply(HQ.setFromAxisAngle(UP, -this.head.y)); H.copy(EYE).applyQuaternion(this.q).add(this.p).multiplyScalar(K); H.y += TABLE; rig.position.copy(H).sub(A.copy(this.head.p).setY(this.head.p.y - sy).applyQuaternion(rig.quaternion).multiplyScalar(s)); if (stage.env.bak) stage.env.bak.visible = true;
+  }
 }

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bilbana VR, kör med din telefon</title>
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="css.css?v=0ac5acff">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","./js/audio.js":"./js/audio.js?v=0ac5acff","./js/cars.js":"./js/cars.js?v=0ac5acff","./js/champ.js":"./js/champ.js?v=0ac5acff","./js/env.js":"./js/env.js?v=0ac5acff","./js/geo.js":"./js/geo.js?v=0ac5acff","./js/kupe.js":"./js/kupe.js?v=0ac5acff","./js/main.js":"./js/main.js?v=0ac5acff","./js/net.js":"./js/net.js?v=0ac5acff","./js/pads.js":"./js/pads.js?v=0ac5acff","./js/rum.js":"./js/rum.js?v=0ac5acff","./js/screen.js":"./js/screen.js?v=0ac5acff","./js/sim.js":"./js/sim.js?v=0ac5acff","./js/stage.js":"./js/stage.js?v=0ac5acff","./js/track.js":"./js/track.js?v=0ac5acff","./js/trackmesh.js":"./js/trackmesh.js?v=0ac5acff","./js/ui.js":"./js/ui.js?v=0ac5acff","./js/views.js":"./js/views.js?v=0ac5acff"}}</script>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="css.css?v=2553d237">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","./js/audio.js":"./js/audio.js?v=2553d237","./js/cars.js":"./js/cars.js?v=2553d237","./js/champ.js":"./js/champ.js?v=2553d237","./js/env.js":"./js/env.js?v=2553d237","./js/gast.js":"./js/gast.js?v=2553d237","./js/geo.js":"./js/geo.js?v=2553d237","./js/kupe.js":"./js/kupe.js?v=2553d237","./js/main.js":"./js/main.js?v=2553d237","./js/net.js":"./js/net.js?v=2553d237","./js/pads.js":"./js/pads.js?v=2553d237","./js/rum.js":"./js/rum.js?v=2553d237","./js/screen.js":"./js/screen.js?v=2553d237","./js/sim.js":"./js/sim.js?v=2553d237","./js/stage.js":"./js/stage.js?v=2553d237","./js/track.js":"./js/track.js?v=2553d237","./js/trackmesh.js":"./js/trackmesh.js?v=2553d237","./js/ui.js":"./js/ui.js?v=2553d237","./js/views.js":"./js/views.js?v=2553d237"}}</script>
 <style>
 body{--me:#35c6ff}#hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(10px,2vw,28px)}
 #pos{align-self:center;text-align:center;background:#0b2830;border-radius:18px;padding:12px 40px 16px;min-width:min(560px,92vw);border-top:10px solid var(--me)}
@@ -40,8 +40,8 @@ body.kor{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-w
 <div id="cue" hidden></div>
 <div id="tools" hidden><button id="vy">Vy: Bakifrån</button><button id="full">Helskärm</button><button id="ljud">Ljud på</button></div>
 <div id="pads" data-n="1" hidden><div class="hand h0"><div class="pad br" data-p="0" data-k="1"><i></i><span>BROMS</span></div><div class="pad" data-p="0" data-k="0"><i></i><span>GAS</span></div></div></div>
-<div id="garage" hidden><p id="info" role="status"></p><div class="r" style="margin:0"><button id="fore" aria-label="Förra bilen">‹</button><div id="bil"></div><button id="nasta" aria-label="Nästa bil">›</button></div><div class="r" id="farg"></div><div class="r" id="hjalp"></div></div>
-<div id="join"><h1>Kör med</h1><p id="msg" role="status">Skriv koden som visas i headsetet. Be den som har det på sig att läsa upp den.</p><form id="f"><div class="row"><input id="kod" aria-label="Kod" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off"></div><div class="row"><button class="go" value="kor">Kör en bil</button><button value="titta">Bara titta</button></div></form></div>
-<script type="module" src="js/screen.js?v=0ac5acff"></script>
+<div id="garage" hidden><p id="info" role="status"></p><div class="r" style="margin:0"><button id="fore" aria-label="Förra bilen">‹</button><div id="bil"></div><button id="nasta" aria-label="Nästa bil">›</button></div><div class="r" id="farg"></div><div class="r" id="hjalp"></div><div class="r"><button id="gvr" class="go" hidden>Kör i VR</button></div></div>
+<div id="join"><h1>Kör med</h1><p id="msg" role="status">Skriv koden som visas i headsetet. Be den som har det på sig att läsa upp den.</p><form id="f"><div class="row"><input id="kod" aria-label="Kod" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off"></div><div class="row"><button class="go" value="vr" id="fvr" hidden>Kör en bil i VR</button><button class="go" value="kor">Kör en bil</button><button value="titta">Bara titta</button></div></form></div>
+<script type="module" src="js/screen.js?v=2553d237"></script>
 </body>
 </html>

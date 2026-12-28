@@ -38,3 +38,6 @@ Ren JavaScript utan byggsteg. `python3 -m http.server` räcker för att köra lo
 | `js/screen.js`, `js/net.js` | skärmen för spelare 2 |
 
 Bibliotek i `lib/`: three.js, PeerJS och qrcode-generator (MIT), Barlow Condensed (OFL).
+
+## Fler spelare
+Spelare 1 öppnar sidan i sitt Quest och trycker på Anslut fler spelare. De andra öppnar samma adress på telefon, iPad eller ett eget Quest, skriver koden och väljer Kör en bil eller Kör en bil i VR. Alla ska vara på samma wifi. `js/gast.js` är VR-läget för den som ansluter.

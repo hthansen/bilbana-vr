@@ -23,6 +23,8 @@ export const ASSISTS = [
 // Besked till föraren: 1-3 är körhjälpens signal, 4-6 är omdömet efter en sväng
 export const NOTES = ['', 'SLÄPP', 'BROMSA', 'GASA', 'PERFEKT!', 'FÖR LÅNGSAMT', 'FÖR FORT'];
 export const LOOP_V = .8;               // under den här farten faller bilen när den hänger upp och ned
+const PEDAL = .38; // förarens broms jämfört med bilens fulla kraft. Full kraft stannar bilen på en halv sekund, och det går inte att dosera
+const REACT = .25; // förarens reaktionstid i sekunder
 const COAST = 1.3, OFF_TIME = 2.2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -33,9 +35,9 @@ export class Race {
     this.cars = drivers.map((dr, i) => {
       const c = dr.car, side = dr.side || SIDES[i], car = {
         dr, c, i, side, d: LINE - .085, v: 0, slide: 0, stress: 0, slip: 0, state: 'run', offT: 0, laps: 0, lapStart: 0, lapTimes: [], best: 0, finish: 0,
-        thr: 0, brk: 0, cue: 0, crashes: 0, note: 0, noteT: 0, turn: null, blunder: 0, nextBlunder: 4 + rnd() * 10, lim: {},
+        thr: 0, brk: 0, press: 0, cue: 0, crashes: 0, note: 0, noteT: 0, turn: null, blunder: 0, nextBlunder: 4 + rnd() * 10, lim: {},
       };
-      for (const s of [side, -side]) car.lim[s] = { coast: track.limits(s, c.grip * .9, COAST * 1.5), brake: track.limits(s, c.grip * .84, c.brake * .72), max: track.limits(s, c.grip, 99) };
+      for (const s of [side, -side]) car.lim[s] = { coast: track.limits(s, c.grip * .9, COAST * 1.5), brake: track.limits(s, c.grip * .84, dr.human && dr.assist !== 'auto' ? (c.brake * PEDAL + COAST) * .85 : c.brake * .72), max: track.limits(s, c.grip, 99) };
       return car;
     });
   }
@@ -61,7 +63,7 @@ export class Race {
   judge(car, dt, q, lim, i) {
     const t = car.turn; if (Math.abs(q.k) > .7 && !q.lp) { const m = t || (car.turn = { n: 0, s: 0, top: 0, gap: 0, d: car.d }); m.gap = 0; m.n += dt; m.s += dt * Math.min(1.1, car.v / lim.brake[i]); m.top = Math.max(m.top, car.slip); return; }
     if (!t || (t.gap += car.v * dt) < .05) return; car.turn = null; if (car.d - t.d < .2) return;
-    car.note = t.top > 1.02 ? 6 : t.s / t.n < .84 ? 5 : 4; car.noteT = 1.2; this.events.push({ t: 'turn', i: car.i, r: car.note });
+    car.note = t.top > 1.1 ? 6 : t.s / t.n < .84 ? 5 : 4; car.noteT = 1.2; this.events.push({ t: 'turn', i: car.i, r: car.note });
   }
   step(dt, inputs) {
     if (this.over) return; if (this.running) this.time += dt;
@@ -77,11 +79,15 @@ export class Race {
       if (!this.running) { car.thr = thr; car.brk = brk; continue; }
       if (car.finish) { const near = T.loopAt(car.d, .7), t = near ? 1.7 : Math.min(.9, lim.brake[i] * .6); thr = car.v < t ? near ? 1 : .5 : 0; brk = car.v > t * 1.1 ? .6 : 0; }
       else if (!dr.human) [thr, brk] = this.aiInput(car, dt, lim, i);
+      else { // trycket byggs upp på en knapp halv sekund och släpper direkt. Nära stillastående avtar det, så att bilen rullar ut
+        car.press += clamp(brk - car.press, -9 * dt, 2.4 * dt); brk = car.press * PEDAL * Math.min(1, .4 + car.v / 1.5);
+      }
       // Körhjälp: 1 = släpp, 2 = bromsa
       car.cue = 0;
       if (dr.human && !car.finish) {
-        const ahead = T.idx((car.d + car.v * .16) % T.L);
-        if (car.v > Math.min(lim.brake[i], lim.brake[ahead])) car.cue = 2; else if (car.v > lim.coast[ahead]) car.cue = 1;
+        // Signalen räknar med att det tar en stund innan man hinner reagera: bilen har då kommit längre och kanske ökat farten
+        const pv = car.v + REACT * (thr > .05 ? Math.max(0, thr * c.acc * 1.25 * (1 - car.v / c.top) - q.g * 2.2) : 0), a1 = T.idx((car.d + pv * REACT) % T.L), a2 = T.idx((car.d + pv * (REACT + .1)) % T.L);
+        if (car.v > Math.min(lim.brake[i], lim.brake[a1], lim.brake[a2])) car.cue = 2; else if (pv > Math.min(lim.coast[i], lim.coast[a1], lim.coast[a2])) car.cue = 1;
         const loop = T.loopAt(car.d, .22); if (loop && (q.lp ? q.lp < .6 && car.v < 1.15 : loop.to > 0 && car.v < 1.35)) car.cue = 3; // 3 = gasa, annars orkar bilen inte runt
         if (q.lp && q.lp < .7 && car.cue < 3) car.cue = 0;
         if (dr.assist === 'auto' && q.lp && q.lp < .7) { if (car.v < 1.5) { thr = Math.max(thr, 1); brk = 0; } }

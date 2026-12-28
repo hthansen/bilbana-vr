@@ -13,13 +13,17 @@ for (const p of PRESETS) {
     assert.equal(auto.cars[0].crashes + auto.cars[1].crashes, 0, `${p.name}/${c.name}: autobroms ska aldrig köra av`); assert(auto.over && auto.time < 120);
     const off = run(T, [{ car: c, assist: 'off', human: true }], 3, () => [[1, 0]]); assert(off.cars[0].crashes > 0, `${p.name}/${c.name}: full gas måste ge avåkning`);
     // Den som följer signalen (släpper vid 1, bromsar vid 2) ska klara sig
-    const sig = run(T, [{ car: c, assist: 'signal', human: true }], 3, r => { const q = r.cars[0].cue; return [[q ? 0 : 1, q === 2 ? 1 : 0]]; }); assert.equal(sig.cars[0].crashes, 0, `${p.name}/${c.name}: signalen kom för sent`);
+    const sig = run(T, [{ car: c, assist: 'signal', human: true }], 3, r => { const q = r.cars[0].cue; return [[q === 1 || q === 2 ? 0 : 1, q === 2 ? 1 : 0]]; }); assert.equal(sig.cars[0].crashes, 0, `${p.name}/${c.name}: signalen kom för sent`);
     // Skicklig förare utan hjälp ska kunna slå autobromsen
-    const pro = run(T, [{ car: c, assist: 'off', human: true }], 5, r => { const k = r.cars[0], q = T.pose(k.d, k.side), t = k.lim[q.lane].brake[q.i] * 1.055; return [k.v > t ? [0, 1] : [1, 0]]; });
+    const pro = run(T, [{ car: c, assist: 'off', human: true }], 5, r => { const k = r.cars[0], q = T.pose(k.d, k.side), t = q.lp && q.lp < .7 ? 2 : k.lim[q.lane].brake[q.i] * 1.055; return [k.v > t ? [0, 1] : [1, 0]]; });
     row.push([auto.cars[0].best, pro.cars[0].best, off.cars[0].best || 0, pro.cars[0].crashes].map(v => +v.toFixed(2)).join('/'));
   }
   console.log(p.name.padEnd(13), T.L.toFixed(1) + 'm', T.odd ? 'byter' : '     ', 'auto/proffs/fullgas/avåkn', row.join('  '));
 }
+// Loop: för låg fart ska ge fall, ny ansats ska gå att köra klart, och bilen ska hänga upp och ned högst upp
+{ const T = new Track(PRESETS.find(p => p.id === 'loopen')), slow = run(T, [{ car: CARS[0], assist: 'off', human: true }], 2, r => { const k = r.cars[0]; return [[k.crashes ? .9 : T.pose(k.d, k.side).lp ? 0 : k.v < 1.2 ? .5 : 0, 0]]; }, 14); assert(slow.cars[0].crashes >= 1, 'för sakta i loopen måste ge fall');
+  assert(T.P.some(p => p.u[1] < -.99 && p.y > .25)); for (const p of T.P) { const d = p.u[0] * p.r[0] + p.u[1] * p.r[1] + p.u[2] * p.r[2]; assert(Math.abs(d) < .01); }
+  const off = run(T, [{ car: CARS[4], assist: 'off', human: true }], 1, r => { const k = r.cars[0], q = T.pose(k.d, k.side); return [[k.v > k.lim[q.lane].brake[q.i] && !q.lp ? 0 : 1, 0]]; }, 60); assert(off.cars[0].laps >= 1, 'ska kunna ta sig runt'); }
 const T = new Track(PRESETS[1]);
 for (const sk of [.35, .62, .9, 1]) { const r = simulate(T, [{ car: CARS[0], skill: sk }], 20, rnd).cars[0]; console.log('dator', sk, 'snitt', (r.finish / 20).toFixed(2), 'bäst', r.best.toFixed(2), 'avåkn', r.crashes); }
 for (const mode of ['cup', 'gp', 'mini']) for (const nh of [1, 2]) {

@@ -10,7 +10,7 @@ body{--me:#35c6ff}#hud{position:fixed;inset:0;pointer-events:none;display:flex;f
 #pos{align-self:center;text-align:center;background:#0b2830;border-radius:18px;padding:12px 40px 16px;min-width:min(560px,92vw);border-top:10px solid var(--me)}
 #pos b{display:block;font:italic 800 clamp(44px,7vw,96px)/1 'Barlow Condensed',sans-serif}#pos.lead{background:#ffc21a;color:#0b2028;border-color:#fbf7ec}#pos span{font-size:clamp(20px,2.4vw,32px)}
 #low{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}.box{background:#0b2830;border-radius:16px;padding:12px 24px}.box b{font:italic 800 clamp(32px,4.4vw,60px)/1 'Barlow Condensed',sans-serif;display:block}.box span{color:#a9c6cb}
-#nums{display:flex;gap:34px}#map{display:block;width:clamp(150px,24vw,330px);height:auto;padding:10px}#cue{position:fixed;left:50%;top:clamp(150px,27vh,300px);transform:translateX(-50%);white-space:nowrap;font:italic 800 clamp(48px,8vw,120px)/1 'Barlow Condensed',sans-serif;padding:2px 40px 12px;border-radius:26px}#cue.k1{background:#ffb000;color:#1a1200}#cue.k2{background:#ff2a1c;color:#fff}#cue.off{background:#0b2830;color:#ff5a4a}
+#nums{display:flex;gap:34px}#map{display:block;width:clamp(150px,24vw,330px);height:auto;padding:10px}
 #board{align-self:center;margin:auto;background:#0b2830;border-radius:22px;padding:26px 38px;min-width:min(620px,92vw)}#board h2{font:italic 800 clamp(40px,6vw,74px)/1 'Barlow Condensed',sans-serif;margin:0 0 14px}#board div{display:flex;justify-content:space-between;gap:30px;font-size:clamp(22px,2.6vw,32px);padding:6px 0}.s0{color:#ffc21a}.s1{color:#35c6ff}
 #join{position:fixed;inset:0;background:#0b2830;display:grid;place-content:center;padding:24px}#join p{max-width:32em;margin:0 0 20px}#tools{position:fixed;right:clamp(10px,2vw,28px);top:clamp(10px,2vw,28px);display:flex;flex-direction:column;gap:8px}#tools button{font-size:18px;min-height:44px;padding:8px 16px}
 @media(max-width:760px){#tools{top:auto;bottom:150px}#nums{gap:18px}}
@@ -24,7 +24,7 @@ body{--me:#35c6ff}#hud{position:fixed;inset:0;pointer-events:none;display:flex;f
   <div id="low"><div class="box" id="nums"><div><b id="lap"></b><span>varv</span></div><div><b id="lastt"></b><span>senaste varvet</span></div><div><b id="best"></b><span>bästa varvet</span></div></div><canvas id="map" class="box" width="300" height="200"></canvas></div>
 </div>
 <div id="cue" hidden></div>
-<div id="tools" hidden><button id="vy">Vy: följ bilen</button><button id="full">Helskärm</button><button id="ljud">Ljud på</button></div>
+<div id="tools" hidden><button id="vy">Vy: Bakifrån</button><button id="full">Helskärm</button><button id="ljud">Ljud på</button></div>
 <div id="join"><h1>Spelare 2</h1><p id="msg" role="status">Skriv koden som syns i headsetet.</p><form id="f"><div class="row"><input id="kod" aria-label="Kod" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off"><button class="go">Anslut</button></div></form></div>
 <script type="module" src="js/screen.js"></script>
 </body>

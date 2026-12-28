@@ -6,8 +6,11 @@ const asphalt = canvasTex(256, 256, (g, w, h) => {
   g.fillStyle = '#8d8f92'; g.fillRect(0, 0, w, h); const r = rng(3);
   for (let i = 0; i < 9000; i++) { const v = 95 + r() * 110 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},.5)`; g.fillRect(r() * w, r() * h, 1 + r() * 1.6, 1 + r() * 1.6); }
 }, { rep: true });
+const bump = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); const r = rng(5); for (let i = 0; i < 7000; i++) { const v = 60 + r() * 140 | 0; g.fillStyle = `rgba(${v},${v},${v},.7)`; g.beginPath(); g.arc(r() * w, r() * h, .8 + r() * 1.5, 0, 7); g.fill(); } }, { rep: true, srgb: false });
+const aoTex = canvasTex(4, 64, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, 'rgba(0,0,0,.62)'); l.addColorStop(.35, 'rgba(0,0,0,.24)'); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
+const aoMat = new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
 const M = {
-  road: lit(new THREE.MeshStandardMaterial({ map: asphalt, vertexColors: true, roughness: .78 })),
+  road: lit(new THREE.MeshStandardMaterial({ map: asphalt, bumpMap: bump, bumpScale: 1.1, vertexColors: true, roughness: .72 })),
   paint: lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, side: THREE.DoubleSide })),
   rail: new THREE.MeshStandardMaterial({ color: '#d5d9dc', metalness: .95, roughness: .28 }),
   slot: new THREE.MeshBasicMaterial({ color: '#050506' }),
@@ -19,8 +22,8 @@ class Strip { // band längs banan mellan två sidlägen, med egna höjder
   add(T, i0, i1, fa, fb, col, step = 1) {
     const N = T.N, C = new THREE.Color(); let prev = -1;
     for (let k = i0; ; k = Math.min(i1, k + step)) {
-      const j = T.closed ? k % N : Math.min(k, N - 1), p = T.P[j], rx = -Math.sin(p.a), rz = Math.cos(p.a), wrapFix = T.closed && k >= N && T.odd ? -1 : 1, n = this.p.length / 3, s = p.s + (k >= N ? T.L : 0);
-      for (const f of [fa, fb]) { const [o, h] = f(p, wrapFix, k); this.p.push(p.x + rx * o, p.y + h, p.z + rz * o); C.set(typeof col === 'function' ? col(p, k, o) : col); this.c.push(C.r, C.g, C.b); this.u.push(s / .16, o / .16); }
+      const j = T.closed ? k % N : Math.min(k, N - 1), p = T.P[j], r = p.r, up = p.u, wrapFix = T.closed && k >= N && T.odd ? -1 : 1, n = this.p.length / 3, s = p.s + (k >= N ? T.L : 0);
+      for (const f of [fa, fb]) { const [o, h] = f(p, wrapFix, k); this.p.push(p.x + r[0] * o + up[0] * h, p.y + r[1] * o + up[1] * h, p.z + r[2] * o + up[2] * h); C.set(typeof col === 'function' ? col(p, k, o) : col); this.c.push(C.r, C.g, C.b); this.u.push(s / .16, o / .16); }
       if (prev >= 0) this.i.push(prev, prev + 1, n, n, prev + 1, n + 1); prev = n; if (k >= i1) break;
     }
   }
@@ -40,9 +43,9 @@ export function buildTrack(T, theme) {
   // Kantlinjer, sidor och undersida
   for (const s of [1, -1]) {
     paint.add(T, 0, end, () => [s * (W - .008), DECK + .0004], () => [s * (W - .0045), DECK + .0004], '#f2f2ee', 2);
-    paint.add(T, 0, end, () => [s * W, DECK], p => [s * W, p.y > .012 ? DECK - .014 : -.001 - p.y], '#2b2e33', 2);
+    paint.add(T, 0, end, () => [s * W, DECK], p => [s * W, p.lp ? Math.max(DECK - .014, -.001 - p.y) : p.y > .012 ? DECK - .014 : -.001 - p.y], '#2b2e33', 2);
   }
-  paint.add(T, 0, end, () => [-W, DECK - .014], () => [W, DECK - .014], '#1c1e21', 4);
+  paint.add(T, 0, end, p => [-W, p.lp ? Math.max(DECK - .014, .0004 - p.y) : DECK - .014], p => [W, p.lp ? Math.max(DECK - .014, .0004 - p.y) : DECK - .014], (p, k) => p.lp ? (k / 8 & 1 ? theme.accent : '#eef0f1') : '#1c1e21', 2);
   for (const sd of [1, -1]) {
     slot.add(T, 0, end, (p, f) => [sd * p.w * f * LANE - .0016, DECK + .0006], (p, f) => [sd * p.w * f * LANE + .0016, DECK + .0006], '#000', 2);
     for (const e of [1, -1]) rail.add(T, 0, end, (p, f) => [sd * p.w * f * LANE + e * .0062 - .0013, DECK + .0009], (p, f) => [sd * p.w * f * LANE + e * .0062 + .0013, DECK + .0009], '#fff', 2);
@@ -61,12 +64,19 @@ export function buildTrack(T, theme) {
   const lower = new Set(); T.used.forEach((_, c) => { if (c.endsWith(',0')) lower.add(c.slice(0, -2)); });
   let last = -99;
   for (let i = 0; i < end; i++) {
-    const p = T.P[i]; if (p.y < .02) continue;
+    const p = T.P[i]; if (p.y < .02 || p.lp) continue;
     if (i - last < 13) continue; last = i;
     for (const s of [1, -1]) { const x = p.x - Math.sin(p.a) * s * W * .8, z = p.z + Math.cos(p.a) * s * W * .8, c = Math.round(x / CELL + (GW - 1) / 2) + ',' + Math.round(z / CELL + (GH - 1) / 2), pc = T.pieces.find(q => i >= q.i0 && i < q.i1);
       if (PIECES[pc.k].up || !lower.has(c)) posts.cyl('paint', theme.pillar || '#c9ccd0', .005, .007, p.y - .004, x, p.y / 2 - .001, z, 0, 0, 8); }
   }
-  for (const pc of T.pieces) if (pc.st.lv || PIECES[pc.k].up) for (const s of [1, -1]) paint.add(T, pc.i0, Math.min(end, pc.i1), () => [s * (W + .001), DECK + .012], () => [s * (W + .001), DECK + .007], theme.accent, 3);
+  for (const pc of T.pieces) if (PIECES[pc.k].loop) { // stativ som håller loopen
+    const P = T.P.slice(pc.i0, pc.i1), at = t => P.reduce((a, b) => Math.abs(b.lp - t) < Math.abs(a.lp - t) ? b : a), m = [at(.25), at(.5), at(.75)], top = m[1], h = top.y + .03, sd = Math.sign(PIECES[pc.k].r);
+    for (const [q, e] of [[m[0], 1], [m[2], -1]]) { const fx = Math.cos(q.a), fz = Math.sin(q.a), x = q.x + fx * e * .02 - Math.sin(q.a) * W * 1.12 * sd * e, z = q.z + fz * e * .02 + Math.cos(q.a) * W * 1.12 * sd * e; posts.cyl('paint', theme.pillar || '#c9ccd0', .006, .008, h, x, h / 2, z, 0, 0, 10); posts.cyl('paint', theme.pillar || '#c9ccd0', .02, .024, .004, x, .002, z, 0, 0, 14); const dx = top.x - x, dz = top.z - z, l = Math.hypot(dx, dz); posts.box('paint', theme.accent, l + .012, .008, .012, x + dx / 2, h, z + dz / 2, -Math.atan2(dz, dx)); }
+  }
+  for (const pc of T.pieces) if (pc.st.lv || PIECES[pc.k].up || PIECES[pc.k].loop) for (const s of [1, -1]) paint.add(T, pc.i0, Math.min(end, pc.i1), () => [s * (W + .001), DECK + .012], () => [s * (W + .001), DECK + .007], theme.accent, 3);
+  // Mjuk kontaktskugga där banan möter bordet
+  { const P = [], U = [], I = []; for (const s of [1, -1]) for (let i = 0; i < end; i += 2) { const a = T.P[i], b = T.P[Math.min(i + 2, end) % N]; if (a.lp || b.lp) continue; const hi = Math.max(0, 1 - a.y / .09); if (hi <= 0) continue; const n = P.length / 3, wd = .022 + a.y * .35; for (const p of [a, b]) for (const [o, v] of [[W - .004, 1 - (1 - hi) * .5], [W + wd, 0]]) { P.push(p.x + p.r[0] * s * o, .0035, p.z + p.r[2] * s * o); U.push(.5, v); } I.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); const m = new THREE.Mesh(g, aoMat); m.renderOrder = 1; m.userData.noShadow = true; G.add(m); }
   G.add(road.mesh(M.road), paint.mesh(M.paint), rail.mesh(M.rail, false), slot.mesh(M.slot, false));
   // Mållinje och startport
   const p0 = T.P[T.idx(LINE)], line = new THREE.Mesh(new THREE.PlaneGeometry(ROAD - .018, .022), new THREE.MeshStandardMaterial({ map: checker, roughness: .7 }));
@@ -77,7 +87,7 @@ export function buildTrack(T, theme) {
     g.box('paint', theme.accent, ROAD + .04, .021, .009, 0, .094, 0); g.box('paint', '#101215', .092, .014, .004, 0, .094, -.0055); G.add(g.build({ receive: true }));
     G.userData.lamps = [0, 1, 2, 3, 4].map(i => { const m = new THREE.Mesh(new THREE.CircleGeometry(.0052, 14), new THREE.MeshBasicMaterial({ color: '#2a0f10' })); m.position.set((i - 2) * .0165, .094, -.0078).applyMatrix4(g.base); m.rotation.y = -Math.PI / 2 - p0.a; G.add(m); return m; });
   }
-  const pg = posts.build({ receive: true }); G.add(pg); G.traverse(o => { if (o.isMesh && o.material !== M.slot && o.material !== M.rail) o.castShadow = true; });
+  const pg = posts.build({ receive: true }); G.add(pg); G.traverse(o => { if (o.isMesh && !o.userData.noShadow && o.material !== M.slot && o.material !== M.rail) o.castShadow = true; });
   return G;
 }
 export function disposeTrack(g) { g.removeFromParent(); g.traverse(o => o.geometry?.dispose()); }

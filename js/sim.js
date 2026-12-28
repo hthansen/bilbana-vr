@@ -14,6 +14,7 @@ export const ASSISTS = [
   { id: 'signal', name: 'Signal', text: 'Du får veta när du ska släppa' },
   { id: 'off', name: 'Ingen hjälp', text: 'Du sköter allt själv' },
 ];
+export const LOOP_V = .8;               // under den här farten faller bilen när den hänger upp och ned
 const COAST = 1.3, OFF_TIME = 2.2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -44,7 +45,7 @@ export class Race {
     const sk = car.dr.skill ?? .8; car.nextBlunder -= dt;
     if (car.nextBlunder < 0) { car.blunder = .5; car.nextBlunder = 5 + this.rnd() * 14 * (.4 + sk); }
     car.blunder = Math.max(0, car.blunder - dt);
-    const f = (.74 + .25 * sk) * (car.blunder ? 1 + .22 * (1.1 - sk) : 1), t = lim.brake[i] * f;
+    const f = (.74 + .25 * sk) * (car.blunder ? 1 + .22 * (1.1 - sk) : 1), p = this.track.P[i], t = Math.max(lim.brake[i] * f, p.lp && p.lp < .7 ? 1.6 : 0);
     return car.v > t * 1.03 ? [0, 1] : [clamp((t - car.v) * 6, 0, 1), 0];
   }
   step(dt, inputs) {
@@ -59,14 +60,17 @@ export class Race {
         continue;
       }
       if (!this.running) { car.thr = thr; car.brk = brk; continue; }
-      if (car.finish) { const t = Math.min(.9, lim.brake[i] * .6); thr = car.v < t ? .5 : 0; brk = car.v > t * 1.1 ? .6 : 0; }
+      if (car.finish) { const near = T.loopAt(car.d, .7), t = near ? 1.7 : Math.min(.9, lim.brake[i] * .6); thr = car.v < t ? near ? 1 : .5 : 0; brk = car.v > t * 1.1 ? .6 : 0; }
       else if (!dr.human) [thr, brk] = this.aiInput(car, dt, lim, i);
       // Körhjälp: 1 = släpp, 2 = bromsa
       car.cue = 0;
       if (dr.human && !car.finish) {
         const ahead = T.idx((car.d + car.v * .16) % T.L);
         if (car.v > Math.min(lim.brake[i], lim.brake[ahead])) car.cue = 2; else if (car.v > lim.coast[ahead]) car.cue = 1;
-        if (dr.assist === 'auto') {
+        const loop = T.loopAt(car.d, .22); if (loop && (q.lp ? q.lp < .6 && car.v < 1.15 : loop.to > 0 && car.v < 1.35)) car.cue = 3; // 3 = gasa, annars orkar bilen inte runt
+        if (q.lp && q.lp < .7 && car.cue < 3) car.cue = 0;
+        if (dr.assist === 'auto' && q.lp && q.lp < .7) { if (car.v < 1.5) { thr = Math.max(thr, 1); brk = 0; } }
+        else if (dr.assist === 'auto') {
           const t = Math.min(lim.brake[i], lim.brake[T.idx((car.d + car.v * .03) % T.L)]);
           if (car.v > t) { thr = 0; brk = Math.max(brk, clamp((car.v - t) * 14, .25, 1)); } else thr = Math.min(thr, clamp((t - car.v) * 9, 0, 1));
         }
@@ -80,13 +84,16 @@ export class Race {
       const kl = q.k / (1 - q.k * q.o); car.slip = car.v * car.v * Math.abs(kl) / c.grip;
       car.slide += (clamp((car.slip - .55) * 1.1, 0, .95) * -Math.sign(q.k) - car.slide) * Math.min(1, dt * 11);
       if (car.slip > 1) car.stress += (car.slip - 1) * 9 * dt + dt * .6; else car.stress = Math.max(0, car.stress - dt * 2.5);
-      const old = car.d; car.d += car.v * dt / Math.max(.3, 1 - q.k * q.o);
+      if (q.lp && ((q.u[1] < -.1 && car.v < LOOP_V) || (q.u[1] < .5 && car.v < .45))) car.stress += dt * 14;
+      car.d += car.v * dt / Math.max(.3, 1 - q.k * q.o);
+      if (car.finish && q.lp) car.stress = 0;
       if (car.stress > 1 && !car.finish) {
         car.state = 'off'; car.offT = 0; car.crashes++; car.off = { v: car.v, dir: -Math.sign(q.k) || 1, d: car.d }; car.v = 0;
+        const loop = q.lp && T.loopAt(car.d); if (loop) { car.off.v = .25; car.d = Math.max(LINE - .085, car.d + loop.to - .3); } // ny ansats före loopen
         this.events.push({ t: 'off', i: car.i }); continue;
       }
-      const lapOld = Math.floor((old - LINE) / T.L), lapNew = Math.floor((car.d - LINE) / T.L);
-      if (lapNew > lapOld && lapNew >= 1 && !car.finish) {
+      const lapNew = Math.floor((car.d - LINE) / T.L);
+      if (lapNew > car.laps && !car.finish) {
         const tt = this.time - car.lapStart; car.lapTimes.push(tt); car.lapStart = this.time; car.laps = lapNew;
         const rec = !car.best || tt < car.best; if (rec) car.best = tt;
         if (car.laps >= this.laps) { car.finish = this.time; this.events.push({ t: 'finish', i: car.i }); }

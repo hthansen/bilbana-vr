@@ -15,9 +15,12 @@ export const PIECES = {
   H: { name: 'Vid höger', f: 2.5, r: 2.5, turn: 1 },
   c: { name: 'S-kurva vänster', f: 2, r: -1, turn: 0 },
   d: { name: 'S-kurva höger', f: 2, r: 1, turn: 0 },
+  o: { name: 'Loop vänster', f: 2, r: -1, turn: 0, loop: true },
+  q: { name: 'Loop höger', f: 2, r: 1, turn: 0, loop: true },
   u: { name: 'Uppför', f: 2, r: 0, turn: 0, up: 1 },
   n: { name: 'Nedför', f: 2, r: 0, turn: 0, up: -1 },
 };
+export const LOOP_R = .13;              // loopens radie i meter
 const smooth = t => t * t * (3 - 2 * t);
 const smoother = t => t * t * t * (t * (6 * t - 15) + 10);
 
@@ -39,7 +42,12 @@ export function advance(st, k) {
   return { x, z, d: (st.d + p.turn + 4) % 4, lv: st.lv + (p.up || 0) };
 }
 export function cellsOf(st, k) {
-  const p = PIECES[k], out = new Set(), n = Math.ceil(plen(p) * 14);
+  const p = PIECES[k], out = new Set();
+  if (p.loop) { // loopen tar 2 x 2 rutor på båda nivåerna
+    for (const f of [.5, 1.5]) for (const r of [0, Math.sign(p.r)]) { const [x, z] = toWorld(st, f, r); for (const l of [0, 1]) out.add(Math.round(x) + ',' + Math.round(z) + ',' + l); }
+    return [...out];
+  }
+  const n = Math.ceil(plen(p) * 14);
   for (let i = 0; i <= n; i++) {
     const t = Math.min(.998, Math.max(.002, i / n)), a = local(p, t), b = local(p, Math.min(1, t + .001));
     let tf = b[0] - a[0], tr = b[1] - a[1]; const m = Math.hypot(tf, tr) || 1; tf /= m; tr /= m;
@@ -53,7 +61,7 @@ export function cellsOf(st, k) {
 }
 const inside = c => { const [x, z] = c.split(',').map(Number); return x >= 0 && z >= 0 && x < GW && z < GH; };
 export function canPlace(st, k, used) {
-  const lv = st.lv + (PIECES[k].up || 0);
+  const lv = st.lv + (PIECES[k].up || 0); if (PIECES[k].loop && st.lv) return false;
   return lv >= 0 && lv <= 1 && cellsOf(st, k).every(c => inside(c) && !used.has(c));
 }
 export const same = (a, b) => Math.abs(a.x - b.x) < .01 && Math.abs(a.z - b.z) < .01 && a.d === b.d && a.lv === b.lv;
@@ -89,7 +97,7 @@ export function randomTrack(rnd = Math.random) {
   for (let tries = 0; tries < 200; tries++) {
     const def = { x: 2 + (rnd() * 3 | 0), z: 5, d: 0, p: 'ss' }, len = 5 + (rnd() * 9 | 0);
     for (let i = 0; i < len; i++) {
-      const a = analyse(def), bag = [...(a.end.lv ? 'nnsLR' : 'ssLRLRlrGHcdxu')].filter(k => canPlace(a.end, k, a.used) && !(k === 'x' && def.p.includes('x')));
+      const a = analyse(def), bag = [...(a.end.lv ? 'nnsLR' : 'ssLRLRlrGHcdxuoq')].filter(k => canPlace(a.end, k, a.used) && !(k === 'x' && def.p.includes('x')) && !('oq'.includes(k) && /[oq]/.test(def.p)));
       if (!bag.length) break; def.p += bag[rnd() * bag.length | 0];
     }
     const c = complete(def, 400);
@@ -104,7 +112,14 @@ export class Track {
     this.pieces = []; const P = []; let st = a.start;
     for (const k of def.p) {
       const p = PIECES[k], n = Math.max(6, Math.round(plen(p) * CELL / .012)), i0 = P.length;
-      for (let i = 0; i < n; i++) {
+      if (p.loop) { // raksträcka in, ett varv runt med förskjutning i sidled, raksträcka ut
+        const R = LOOP_R, len = p.f * CELL + 2 * Math.PI * R, m = Math.round(len / .012), half = p.f * CELL / 2, F = [DX[st.d], DZ[st.d]];
+        for (let i = 0; i < m; i++) {
+          const s = len * i / m, th = Math.max(0, Math.min(2 * Math.PI, (s - half) / R)), on = th > 0 && th < 2 * Math.PI, f = (s <= half ? s : on ? half + R * Math.sin(th) : s - 2 * Math.PI * R) / CELL;
+          const [x, z] = toWorld(st, f, p.r * smooth(th / 2 / Math.PI)), sn = on ? Math.sin(th) : 0;
+          P.push({ x: (x - (GW - 1) / 2) * CELL, z: (z - (GH - 1) / 2) * CELL, y: on ? R * (1 - Math.cos(th)) : 0, w: 1, lp: on ? th / 2 / Math.PI : 0, ha: Math.atan2(F[1], F[0]), u: on ? [-F[0] * sn, Math.cos(th), -F[1] * sn] : null });
+        }
+      } else for (let i = 0; i < n; i++) {
         const [f, r, up, w] = local(p, i / n), [x, z] = toWorld(st, f, r);
         P.push({ x: (x - (GW - 1) / 2) * CELL, z: (z - (GH - 1) / 2) * CELL, y: (st.lv + up) * LEVEL, w });
       }
@@ -117,12 +132,18 @@ export class Track {
     this.P = P; const N = this.N = P.length, C = this.closed; let s = 0;
     const at = i => C ? P[(i + N) % N] : P[Math.max(0, Math.min(N - 1, i))];
     for (let i = 0; i < N; i++) {
-      const p = P[i], q = at(i + 1), o = at(i - 1); p.s = s; if (C || i < N - 1) s += Math.hypot(q.x - p.x, q.z - p.z);
+      const p = P[i], q = at(i + 1), o = at(i - 1); p.s = s; if (C || i < N - 1) s += Math.hypot(q.x - p.x, q.z - p.z, q.y - p.y);
       p.a = Math.atan2(q.z - o.z, q.x - o.x);
     }
     this.L = s;
-    const wrap = v => Math.atan2(Math.sin(v), Math.cos(v)), ds = i => { const p = at(i), q = at(i + 1); return Math.hypot(q.x - p.x, q.z - p.z) || .01; };
+    const wrap = v => Math.atan2(Math.sin(v), Math.cos(v)), ds = i => { const p = at(i), q = at(i + 1); return Math.hypot(q.x - p.x, q.z - p.z, q.y - p.y) || .01; };
     for (let i = 0; i < N; i++) { const p = P[i]; p.k = wrap(at(i + 1).a - at(i - 1).a) / (ds(i) + ds(i - 1)); p.g = (at(i + 1).y - at(i - 1).y) / (ds(i) + ds(i - 1)); }
+    // Riktningar i rummet: f framåt, u uppåt, r åt höger. Utanför looparna är u rakt upp.
+    for (let i = 0; i < N; i++) {
+      const p = P[i]; if (p.ha !== undefined) { p.a = p.ha; p.k = 0; }
+      if (!p.u) { p.u = [0, 1, 0]; p.r = [-Math.sin(p.a), 0, Math.cos(p.a)]; continue; }
+      const o = at(i - 1), q = at(i + 1), t = [q.x - o.x, q.y - o.y, q.z - o.z], u = p.u, r = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]], m = Math.hypot(...r); p.r = r.map(v => v / m);
+    }
     this.ds = s / N;
   }
   idx(s) { // binärsökning: sista provet med P.s <= s
@@ -134,10 +155,16 @@ export class Track {
     const len = (j ? q.s : L) - p.s || 1, t = (s - p.s) / len, sd = this.odd && (lap & 1) ? -side : side;
     const wq = !j && this.odd ? -q.w : q.w, w = p.w + (wq - p.w) * t, o = sd * w * LANE;
     let da = q.a - p.a; da = Math.atan2(Math.sin(da), Math.cos(da)); const a = p.a + da * t;
-    out.x = p.x + (q.x - p.x) * t - Math.sin(a) * o; out.z = p.z + (q.z - p.z) * t + Math.cos(a) * o; out.y = p.y + (q.y - p.y) * t;
+    out.lp = p.lp || 0;
+    if (p.lp) {
+      const mix = (u, v) => { const r = [0, 1, 2].map(n => u[n] + (v[n] - u[n]) * t), m = Math.hypot(...r); return r.map(e => e / m); }; out.u = mix(p.u, q.u); out.r = mix(p.r, q.r);
+      out.x = p.x + (q.x - p.x) * t + out.r[0] * o; out.y = p.y + (q.y - p.y) * t + out.r[1] * o; out.z = p.z + (q.z - p.z) * t + out.r[2] * o;
+    } else { out.u = null; out.x = p.x + (q.x - p.x) * t - Math.sin(a) * o; out.z = p.z + (q.z - p.z) * t + Math.cos(a) * o; out.y = p.y + (q.y - p.y) * t; }
     out.a = a + Math.atan2(sd * (wq - p.w) * LANE, len); out.k = p.k; out.g = p.g; out.o = o; out.w = w; out.i = i; out.lane = sd;
     return out;
   }
+  // Loopen närmast framför (eller runt) sträckan d, eller null
+  loopAt(d, ahead = 0) { const s = ((d % this.L) + this.L) % this.L; for (const pc of this.pieces) if (PIECES[pc.k].loop) { const a = this.P[pc.i0].s, b = pc.i1 < this.N ? this.P[pc.i1].s : this.L; let q = a - s; if (q < -(b - a)) q += this.L; if (q <= ahead) return { to: q, s: a, r: Math.sign(PIECES[pc.k].r) }; } return null; }
   // Högsta säkra fart längs banan för ett spår, räknat baklänges från kurvorna
   limits(side, grip, decel) {
     const N = this.N, P = this.P, v = new Float32Array(N);
@@ -153,5 +180,7 @@ export const PRESETS = [
   { id: 'bron', name: 'Bron', x: 3, z: 5, d: 0, p: 'sssuLLsnLlssLGGssl' },
   { id: 'harnalen', name: 'Hårnålen', x: 3, z: 5, d: 0, p: 'ssxLdLlHcRssllsssslss' },
   { id: 'bergochdal', name: 'Berg och dal', x: 4, z: 5, d: 0, p: 'ssGsslxGLuLLsLRnllsss' },
+  { id: 'loopen', name: 'Loopen', x: 3, z: 5, d: 0, p: 'sssoLLssusLnls' },
+  { id: 'dubbelloopen', name: 'Dubbelloopen', x: 2, z: 5, d: 0, p: 'ssossLLssqGssl' },
   { id: 'storapriset', name: 'Stora Priset', x: 2, z: 5, d: 0, p: 'ssxGLsuLLssLRllnsssGssl' },
 ];

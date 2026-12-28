@@ -84,7 +84,7 @@ const glowTex = canvasTex(64, 64, (g, w) => { const r = g.createRadialGradient(3
 
 export function makeCar(id, color, num = 1) {
   const spec = CARS.find(c => c.id === id) || CARS[0], M = {
-    lack: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .18, envMapIntensity: 1.25 }), matt: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }),
+    lack: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .42, metalness: .3, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.35 }), matt: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }),
     metall: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .55 }), glas: new THREE.MeshStandardMaterial({ color: '#0b1116', roughness: .06, metalness: .4, envMapIntensity: 1.6, side: THREE.DoubleSide }),
     fram: new THREE.MeshBasicMaterial({ color: '#c9d0d6' }), bak: new THREE.MeshBasicMaterial({ color: '#7a120d' }),
   };
@@ -93,13 +93,21 @@ export function makeCar(id, color, num = 1) {
   const p = new THREE.CircleGeometry(n.s / 1.6, 20);
   if (n.side) for (const s of [1, -1]) b.add('nr', p, '#fff', mat4(s * (n.side + .03), n.y, n.z, 0, s * Math.PI / 2)); else b.add('nr', p, '#fff', mat4(0, n.y + .42, n.z, n.rx, Math.PI));
   const body = b.build(), root = new THREE.Group(), tilt = new THREE.Group(); body.scale.setScalar(.0092); tilt.add(body); root.add(tilt);
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(.075, .165), new THREE.MeshBasicMaterial({ map: blob, transparent: true, opacity: .62, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = .0012; sh.renderOrder = 1; root.add(sh);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(.075, .165), new THREE.MeshBasicMaterial({ map: blob, transparent: true, opacity: .55, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = .0012; sh.renderOrder = 1; root.add(sh);
   const glow = (c, x, y, z, s) => { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); g.position.set(x, y, z); g.scale.setScalar(s); g.visible = false; tilt.add(g); return g; };
   const front = [glow('#fff1cf', .014, .016, .07, .05), glow('#fff1cf', -.014, .016, .07, .05)], rear = glow('#ff2a10', 0, .018, -.07, .06);
   // Ring under bilen som visar körhjälpens signal
   const ring = new THREE.Mesh(new THREE.RingGeometry(.082, .095, 40), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = .006; ring.visible = false; root.add(ring);
-  root.userData = { spec, body, tilt, sh, ring, front, rear, M, night: false };
+  root.userData = { spec, color: color || spec.color, body, tilt, sh, ring, front, rear, M, night: false };
   return root;
+}
+// Förarplatsen som syns i vyn inifrån bilen
+export function makeCockpit(color) {
+  const M = { lack: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .4, metalness: .3, clearcoat: 1, clearcoatRoughness: .05 }), matt: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 }), glow: new THREE.MeshBasicMaterial({ vertexColors: true }) }, b = new Builder(M), g = new THREE.Group();
+  b.add('lack', loft([{ z: 7, w: 2, y0: .6, y1: 1.35, r: 4 }, { z: 5, w: 2.5, y0: .6, y1: 1.85, r: 4 }, { z: 2, w: 2.6, y0: .6, y1: 2.12, r: 4 }], 20), color); for (const s of [1, -1]) b.box('lack', '#ffffff', .28, .02, 4.2, s * .5, 2.03, 4, 0, .1);
+  b.rbox('matt', '#1b1d20', 5, 1.6, .9, .15, 0, 1.38, 1.75); b.rbox('matt', '#101214', 1.5, .5, .35, .12, 0, 2.2, 1.5); b.box('glow', '#0c2c36', 1.2, .3, .02, 0, 2.24, 1.31); b.box('glow', '#ffc21a', .5, .06, .025, -.28, 2.3, 1.3); b.box('glow', '#35c6ff', .3, .06, .025, .35, 2.2, 1.3);
+  for (const s of [1, -1]) { b.box('matt', '#17191c', .14, 3.3, .16, s * 2.35, 3.2, 1.25, 0, -.42); b.rbox('lack', color, .5, .32, .3, .08, s * 2.75, 2.35, 1.7); } b.box('matt', '#17191c', 5, .16, .4, 0, 4.75, .75); g.add(b.build());
+  const w = new Builder(M); w.add('matt', new THREE.TorusGeometry(.62, .085, 8, 28), '#0f1012', mat4()); w.box('matt', '#2a2d31', 1.15, .12, .06, 0, 0, 0); w.box('matt', '#2a2d31', .12, .6, .06, 0, -.3, 0); w.box('glow', '#ffc21a', .1, .1, .1, 0, .62, 0); const wh = w.build(); wh.position.set(0, 1.98, 1.05); wh.rotation.x = .25; g.add(wh); g.scale.setScalar(.0092); g.userData = { wheel: wh, M }; return g;
 }
 export function carLights(car, night, brake) {
   const u = car.userData; for (const g of u.front) g.visible = night; u.rear.visible = night || brake; u.rear.scale.setScalar(brake ? .09 : .045);

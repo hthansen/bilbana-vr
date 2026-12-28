@@ -1,21 +1,29 @@
 <!doctype html>
 <html lang="sv">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bilbana VR</title>
 <meta name="claude:search" content="Bilbana VR är ett bilbanespel i 3D. Man gasar och bromsar bilar som går i spår på en bana på ett bord, bygger egna banor och kör lopp, cup, grand prix och miniturnering. Tre miljöer, dag och kväll. Slot car racing game, bilbana som Scalextric.">
 <meta name="description" content="Bilbana i VR för Meta Quest 2. Bygg egna banor, välj bil och kör mot varandra.">
 <link rel="icon" href="icon.svg"><link rel="stylesheet" href="css.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
-<body>
+<body class="spel">
 <canvas id="c"></canvas>
+<div id="flat" hidden><p>Vrid skärmen på sidan så blir menyn större.</p></div>
+<div id="bar" hidden><b id="barp"></b><span id="barl"></span></div>
+<div id="cue" hidden></div>
+<div id="tools" hidden><button id="vy">Vy</button><button id="pa">Paus</button></div>
+<div id="pads" hidden>
+  <div class="hand h0"><div class="pad br" data-p="0" data-k="1"><i></i><span>BROMS</span></div><div class="pad" data-p="0" data-k="0"><i></i><span>GAS</span></div></div>
+  <div class="hand two"><div class="pad p1" data-p="1" data-k="0"><i></i><span>GAS</span></div><div class="pad br" data-p="1" data-k="1"><i></i><span>BROMS</span></div></div>
+</div>
 <main id="start"><div>
   <h1>Bilbana VR</h1>
   <p id="load">Laddar banan …</p>
   <div id="ways" hidden>
     <p>Gasa med avtryckaren, bromsa före kurvan och håll bilen kvar i spåret.</p>
-    <div class="row"><button id="vr" class="go" disabled>Starta i VR</button><button id="pc">Spela på datorn</button></div>
+    <div class="row"><button id="vr" class="go" disabled>Starta i VR</button><button id="pc">Spela här på skärmen</button></div>
     <form id="skarm"><label for="kod">Skärm för spelare 2: skriv koden som syns i headsetet</label><div class="row"><input id="kod" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off"><button>Visa skärmen</button></div></form>
     <p id="note" role="status"></p>
   </div>

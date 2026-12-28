@@ -7,6 +7,7 @@ import { CARS, ASSISTS, Race } from './sim.js';
 import { Champ, MODES, POINTS } from './champ.js';
 import { Panel, C, font, tm, clock } from './ui.js';
 import { Sound } from './audio.js';
+import { CarView, VIEWS as CAMS } from './views.js';
 import { Host, newCode } from './net.js';
 import { mat4, Builder } from './geo.js';
 
@@ -15,9 +16,10 @@ await Promise.all([document.fonts.load(font(40, true), 'Åäö1'), document.font
 
 // ---------- Inställningar som sparas ----------
 const KEY = 'bilbana-vr-1';
-const S = Object.assign({ players: 1, mode: 'lopp', tracks: ['ovalen'], laps: 5, env: 'gp', night: false, level: 1, solo: false, hand: 'right', vol: .8, sharp: true, custom: [], p: [{ car: 0, color: null, assist: 'signal' }, { car: 1, color: null, assist: 'signal' }], code: newCode() }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+const S = Object.assign({ players: 1, mode: 'lopp', tracks: ['ovalen'], laps: 5, env: 'gp', night: false, level: 1, solo: false, hand: 'right', vol: .8, q: 2, cam: 'bana', tv: '', custom: [], p: [{ car: 0, color: null, assist: 'signal' }, { car: 1, color: null, assist: 'signal' }], code: newCode() }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 S.custom = S.custom.filter(t => analyse(t).closed);
+const touch = matchMedia('(pointer:coarse)').matches, flat = () => !inXR() && (touch || Math.min(innerWidth, innerHeight) < 620); // pekskärm: menyn ritas platt över hela ytan
 const all = () => [...PRESETS, ...S.custom], byId = id => all().find(t => t.id === id) || PRESETS[0];
 S.tracks = S.tracks.filter(id => all().some(t => t.id === id)); if (!S.tracks.length) S.tracks = ['ovalen'];
 const COLORS = ['#d8232a', '#ff7a1a', '#f2b705', '#1f8a4c', '#12a5a0', '#1d5bd1', '#6a3fc4', '#e86a92', '#e9e4d4', '#25282d'];
@@ -67,17 +69,17 @@ const VIEWS = {
   home(p) {
     p.text('Bilbana VR', 60, 128, 104, { b: true }); p.map(byId(S.tracks[0]), 1040, 44, 290, 104, C.go, { lw: 8 });
     p.text('Vad vill du köra?', 60, 206, 34, { c: C.dim }); Object.entries(MODES).forEach(([k, m], i) => p.btn(k, 60 + (i % 2) * 400, 226 + (i / 2 | 0) * 142, 384, 126, m.name, () => { S.mode = k; if (k === 'gp' && S.tracks.length < 2) S.tracks = ['ovalen', 'bron', 'storapriset']; go('track'); }, { sub: m.text, size: 48, center: false }));
-    p.text('Hur många spelar?', 900, 206, 34, { c: C.dim }); [1, 2].forEach(n => p.btn('pl' + n, 900 + (n - 1) * 228, 226, 212, 126, n === 1 ? 'En' : 'Två', () => { S.players = n; if (n === 2) openHost(); save(); preview(); }, { sel: S.players === n, sub: n === 1 ? 'mot datorn' : 'en kontroll var', size: 48 }));
+    p.text('Hur många spelar?', 900, 206, 34, { c: C.dim }); [1, 2].forEach(n => p.btn('pl' + n, 900 + (n - 1) * 228, 226, 212, 126, n === 1 ? 'En' : 'Två', () => { S.players = n; if (n === 2) openHost(); save(); preview(); }, { sel: S.players === n, sub: n === 1 ? 'mot datorn' : touch && !inXR() ? 'på samma skärm' : 'en kontroll var', size: 48 }));
     p.btn('scr', 900, 368, 440, 126, 'Skärm för spelare 2', () => { openHost(); go('screen'); }, { sub: host ? host.status : 'Egen bild i en webbläsare', size: 42 });
     p.btn('build', 60, 526, 784, 104, 'Bygg egen bana', () => { build = { id: 'ny', name: 'Ny bana', x: 3, z: 5, d: 0, p: 'ss' }; go('build'); }, { size: 48 });
     p.btn('set', 900, 526, 440, 104, 'Styrning och ljud', () => go('settings'), { size: 40 });
-    p.text(inXR() ? 'Avtryckaren är gasen. Greppknappen på sidan är bromsen.' : 'Spelare 1: W gas, S broms.  Spelare 2: ↑ gas, ↓ broms.', 60, 712, 36); p.text(inXR() ? 'Styrspak: flytta dig runt bordet, tryck in den för att hamna rätt. B eller Y: paus.' : 'Dra med musen för att titta runt. P: paus.', 60, 760, 32, { c: C.dim });
+    p.text(inXR() ? 'Avtryckaren är gasen. Greppknappen på sidan är bromsen.' : touch ? 'Håll fingret på GAS. Dra uppåt för mer fart, nedåt för mindre.' : 'Spelare 1: W gas, S broms.  Spelare 2: ↑ gas, ↓ broms.', 60, 712, 36); p.text(inXR() ? 'Styrspak: flytta dig runt bordet, tryck in den för att hamna rätt. B eller Y: paus.' : touch ? 'BROMS sitter på andra sidan. Byt kameravy med knappen Vy.' : 'Dra med musen för att titta runt. P: paus. V: byt kameravy.', 60, 760, 32, { c: C.dim });
     if (inXR()) p.btn('exit', 1100, 772, 240, 76, 'Lämna VR', () => R.xr.getSession()?.end());
   },
   track(p) {
     const multi = S.mode !== 'lopp'; wizard(p, 1, multi ? 'Välj banor' : 'Välj bana'); if (multi) p.text('Banorna körs i den ordning du väljer dem', 60, 146, 30, { c: C.dim });
-    const l = all(), per = 6, pages = Math.ceil(l.length / per); trackPage = Math.min(trackPage, pages - 1);
-    l.slice(trackPage * per, trackPage * per + per).forEach((t, i) => { const x = 60 + (i % 3) * 264, y = 170 + (i / 3 | 0) * 256, n = S.tracks.indexOf(t.id), sel = n >= 0; p.btn('t' + t.id, x, y, 250, 242, '', () => { if (!multi) S.tracks = [t.id]; else if (sel) { if (S.tracks.length > 1) S.tracks.splice(n, 1); } else S.tracks.push(t.id); save(); preview(); }, { sel, body: ink => { p.map(t, x + 26, y + 24, 198, 140, ink, { lw: 9 }); p.text(t.name, x + 125, y + 208, 36, { b: true, c: ink, a: 'center', w: 226 }); if (sel && multi) { p.box(x + 10, y + 10, 46, 46, C.bad, 23); p.text(n + 1, x + 32, y + 45, 34, { b: true, a: 'center' }); } } }); });
+    const l = all(), per = 8, pages = Math.ceil(l.length / per); trackPage = Math.min(trackPage, pages - 1);
+    l.slice(trackPage * per, trackPage * per + per).forEach((t, i) => { const x = 60 + (i % 4) * 199, y = 170 + (i / 4 | 0) * 256, n = S.tracks.indexOf(t.id), sel = n >= 0; p.btn('t' + t.id, x, y, 188, 242, '', () => { if (!multi) S.tracks = [t.id]; else if (sel) { if (S.tracks.length > 1) S.tracks.splice(n, 1); } else S.tracks.push(t.id); save(); preview(); }, { sel, body: ink => { p.map(t, x + 20, y + 40, 148, 110, ink, { lw: 7 }); p.text(t.name, x + 94, y + 208, 32, { b: true, c: ink, a: 'center', w: 172 }); if (/[oq]/.test(t.p)) p.text('loop', x + 172, y + 34, 24, { a: 'right', c: ink }); if (sel && multi) { p.box(x + 10, y + 10, 46, 46, C.bad, 23); p.text(n + 1, x + 32, y + 45, 34, { b: true, a: 'center' }); } } }); });
     if (pages > 1) { p.btn('pg', 60, 688, 384, 62, `Sida ${trackPage + 1} av ${pages}, visa nästa`, () => trackPage = (trackPage + 1) % pages, { size: 28 }); const own = S.custom.find(t => t.id === S.tracks[S.tracks.length - 1]); if (own) { p.btn('ed', 458, 688, 186, 62, 'Ändra', () => { build = { ...own }; go('build'); }, { size: 28 }); p.btn('del', 658, 688, 186, 62, confirmDel === own.id ? 'Säker?' : 'Ta bort', () => { if (confirmDel !== own.id) { confirmDel = own.id; return; } confirmDel = null; S.custom = S.custom.filter(t => t !== own); S.tracks = S.tracks.filter(t => t !== own.id); if (!S.tracks.length) S.tracks = ['ovalen']; save(); preview(); }, { size: 28 }); } }
     p.step('laps', 900, 60, 440, 'Antal varv', S.laps, () => S.laps = clamp(S.laps - (S.laps > 20 ? 5 : 1), 1, 50), () => S.laps = clamp(S.laps + (S.laps >= 20 ? 5 : 1), 1, 50));
     p.text('Miljö', 900, 218, 30, { c: C.dim }); Object.entries(ENVS).forEach(([k, e], i) => p.btn('e' + k, 900, 232 + i * 88, 440, 78, e.name, () => { S.env = k; save(); preview(); }, { sel: S.env === k, center: false }));
@@ -100,7 +102,7 @@ const VIEWS = {
   },
   match(p) {
     const t = champ ? champ.track : byId(S.tracks[0]); p.text(champ ? `${MODES[champ.mode].name}: ${champ.title}` : 'Snabblopp', 700, 110, 74, { b: true, a: 'center', w: 1280 }); p.text(`${t.name}, ${S.laps} varv`, 700, 162, 36, { a: 'center', c: C.dim });
-    heat.forEach((d, i) => { const x = i ? 940 : 60, col = d.human ? C.p[d.slot] : C.cream; p.box(x, 230, 400, 300, '#0f323b', 24); p.box(x, 230, 400, 12, col, 6); p.text(d.name, x + 200, 330, 58, { b: true, a: 'center', c: col, w: 370 }); p.text(d.car.name, x + 200, 384, 40, { a: 'center' }); p.text(d.human ? ASSISTS.find(a => a.id === d.assist).name : 'Körs av datorn', x + 200, 432, 30, { a: 'center', c: C.dim }); if (d.human) p.text(inXR() ? (S.hand === 'right') === !d.slot ? 'Håll höger kontroll' : 'Håll vänster kontroll' : d.slot ? 'Tangenter: ↑ och ↓' : 'Tangenter: W och S', x + 200, 484, 32, { a: 'center' }); });
+    heat.forEach((d, i) => { const x = i ? 940 : 60, col = d.human ? C.p[d.slot] : C.cream; p.box(x, 230, 400, 300, '#0f323b', 24); p.box(x, 230, 400, 12, col, 6); p.text(d.name, x + 200, 330, 58, { b: true, a: 'center', c: col, w: 370 }); p.text(d.car.name, x + 200, 384, 40, { a: 'center' }); p.text(d.human ? ASSISTS.find(a => a.id === d.assist).name : 'Körs av datorn', x + 200, 432, 30, { a: 'center', c: C.dim }); if (d.human) p.text(inXR() ? (S.hand === 'right') === !d.slot ? 'Håll höger kontroll' : 'Håll vänster kontroll' : d.slot ? touch ? 'Knapparna till höger' : 'Tangenter: ↑ och ↓' : touch ? S.players > 1 ? 'Knapparna till vänster' : 'Knapparna på skärmen' : 'Tangenter: W och S', x + 200, 484, 32, { a: 'center' }); });
     p.map(t, 500, 235, 400, 290, C.ink, { lw: 11 }); if (S.players > 1) p.text(host?.count ? 'Skärmen för spelare 2 är ansluten' : 'Ingen skärm för spelare 2 är ansluten än', 700, 600, 32, { a: 'center', c: host?.count ? '#7be0a0' : C.dim });
     if (S.players > 1 && !host?.count) p.btn('scr2', 520, 624, 360, 70, 'Anslut skärm', () => { openHost(); go('screen'); }, { size: 34 }); foot(p, quit, 'Starta!', startHeat);
   },
@@ -125,16 +127,17 @@ const VIEWS = {
   settings(p) {
     p.text('Styrning och ljud', 60, 112, 78, { b: true }); p.text('Vilken hand kör spelare 1 med?', 60, 200, 34, { c: C.dim });[['right', 'Höger'], ['left', 'Vänster']].forEach(([k, t], i) => p.btn('h' + k, 60 + i * 250, 218, 236, 90, t, () => { S.hand = k; save(); }, { sel: S.hand === k, size: 42 })); p.text('Spelare 2 får den andra kontrollen.', 60, 352, 30, { c: C.dim });
     p.step('vol', 700, 172, 440, 'Ljud', Math.round(S.vol * 10), () => { S.vol = clamp(+(S.vol - .1).toFixed(1), 0, 1); snd.setVol(S.vol); save(); }, () => { S.vol = clamp(+(S.vol + .1).toFixed(1), 0, 1); snd.setVol(S.vol); save(); });
-    p.text('Bild i headsetet (gäller nästa gång du startar VR)', 60, 420, 34, { c: C.dim });[[true, 'Skarp'], [false, 'Mjukare flyt']].forEach(([k, t], i) => p.btn('q' + i, 60 + i * 250, 438, 236, 90, t, () => { S.sharp = k; save(); }, { sel: S.sharp === k, size: 36 }));
-    p.text('Så kör du', 60, 610, 34, { c: C.dim }); p.text('Tryck in avtryckaren mjukt: ju längre in, desto fortare. Släpp före kurvan och kläm', 60, 656, 34); p.text('greppknappen om du behöver bromsa. Går det för fort släpper bakvagnen, och sedan', 60, 698, 34); p.text('flyger bilen av banan. Den ställs tillbaka efter ett par sekunder.', 60, 740, 34); foot(p, () => go('home'));
+    p.text('Grafik (skärpan i headsetet ändras nästa gång du startar VR)', 60, 420, 34, { c: C.dim }); ['Bäst flyt', 'Bra', 'Max'].forEach((t, i) => p.btn('q' + i, 60 + i * 200, 438, 188, 90, t, () => { S.q = i; stage.quality(i); save(); }, { sel: S.q === i, size: 36 }));
+    p.text(inXR() ? 'TV i rummet (knapp A eller X)' : 'TV i rummet (i headsetet)', 700, 360, 34, { c: C.dim }); [['', 'Av'], ['inne', 'Inifrån bilen'], ['bak', 'Bakifrån']].forEach(([k, t], i) => p.btn('tv' + i, 700 + i * 216, 438, 204, 90, t, () => { S.tv = k; save(); }, { sel: S.tv === k, size: 34 }));
+    p.text('Så kör du', 60, 600, 34, { c: C.dim }); p.text('Ju längre in du trycker avtryckaren, desto fortare går det. Släpp före kurvan och kläm', 60, 642, 34); p.text('greppknappen för att bromsa. För hög fart i kurvan, eller för låg i en loop, och bilen', 60, 684, 34); p.text('åker av banan. Den ställs tillbaka efter ett par sekunder.', 60, 726, 34); foot(p, () => go('home'));
   },
   build(p) {
     const a = analyse(build), L = makeTrack(build).L; p.text(build.name === 'Ny bana' ? 'Bygg egen bana' : build.name, 60, 104, 70, { b: true }); p.text('Tryck på en bit. Den hamnar vid den gula pilen.', 60, 148, 30, { c: C.dim });
-    const put = q => { build.p = q; preview(); }; Object.entries(PIECES).forEach(([k, d], i) => { const x = 60 + (i % 4) * 172, y = 176 + (i / 4 | 0) * 170, ok = !a.closed && canPlace(a.end, k, a.used); p.btn('b' + k, x, y, 160, 158, '', () => put(build.p + k), { off: !ok, body: ink => { p.piece(k, x + 80, y + 62, 74, ink); p.text(d.name, x + 80, y + 144, 25, { a: 'center', c: ink, w: 150 }); } }); });
+    const put = q => { build.p = q; preview(); }; Object.entries(PIECES).forEach(([k, d], i) => { const x = 60 + (i % 4) * 172, y = 172 + (i / 4 | 0) * 146, ok = !a.closed && canPlace(a.end, k, a.used); p.btn('b' + k, x, y, 160, 136, '', () => put(build.p + k), { off: !ok, body: ink => { p.piece(k, x + 80, y + 54, 62, ink); p.text(d.name, x + 80, y + 122, 25, { a: 'center', c: ink, w: 150 }); } }); });
     p.box(770, 60, 570, 366, '#0f323b', 20); p.map(build, 790, 74, 530, 338, a.closed ? '#7be0a0' : C.ink, { arrow: true, lw: 16 }); if (a.closed) p.text('Banan är klar!', 770, 474, 44, { b: true, c: '#7be0a0' }); else p.text('Banan måste gå ihop innan du kan köra', 770, 470, 32, { c: C.dim }); p.text(L.toFixed(1).replace('.', ',') + ' meter', 1340, 470, 32, { a: 'right', c: C.dim });
     p.btn('un', 770, 496, 180, 80, 'Ångra', () => put(build.p.slice(0, -1)), { off: build.p.length < 3, size: 32 }); p.btn('cl', 965, 496, 180, 80, 'Börja om', () => put('ss'), { size: 32 }); p.btn('rn', 1160, 496, 180, 80, 'Slumpa', () => { const r = randomTrack(); build.x = r.x; build.z = r.z; put(r.p); }, { size: 32 });
     p.btn('au', 770, 592, 570, 84, nope ? 'Går inte härifrån. Ångra några bitar.' : 'Bygg klart åt mig', () => { const q = complete(build, 3000); nope = q === null; if (q) put(build.p + q); }, { off: a.closed, size: 36 }); p.btn('back', 60, 772, 240, 76, 'Tillbaka', () => go('home'));
-    p.btn('next', 980, 762, 360, 90, 'Spara och kör', () => { let id = build.id; if (id === 'ny') { id = 'egen' + Date.now(); let n = 1; while (S.custom.some(t => t.name === 'Egen bana ' + n)) n++; S.custom.push({ ...build, id, name: 'Egen bana ' + n }); } else S.custom = S.custom.map(t => t.id === id ? { ...build } : t); S.tracks = [id]; S.mode = 'lopp'; trackPage = Math.floor((PRESETS.length + S.custom.findIndex(t => t.id === id)) / 6); save(); go('track'); }, { go: true, off: !a.closed, size: 42 });
+    p.btn('next', 980, 762, 360, 90, 'Spara och kör', () => { let id = build.id; if (id === 'ny') { id = 'egen' + Date.now(); let n = 1; while (S.custom.some(t => t.name === 'Egen bana ' + n)) n++; S.custom.push({ ...build, id, name: 'Egen bana ' + n }); } else S.custom = S.custom.map(t => t.id === id ? { ...build } : t); S.tracks = [id]; S.mode = 'lopp'; trackPage = Math.floor((PRESETS.length + S.custom.findIndex(t => t.id === id)) / 8); save(); go('track'); }, { go: true, off: !a.closed, size: 42 }); if (a.end.lv && !a.closed) p.text('Loop går bara att bygga på marken', 770, 716, 28, { c: C.dim });
   },
 };
 let nope = false; ui.draw = p => { if (screen !== 'build') nope = false; VIEWS[screen]?.(p); };
@@ -155,8 +158,8 @@ function pads(dt) {
   const menu = screen !== 'race'; let any = false;
   for (const o of ctr) {
     const gp = o.src?.gamepad, b = gp?.buttons; if (!b) { o.trig = o.grip = 0; o.ray.visible = o.dot.visible = false; continue; } o.trig = b[0]?.value || 0; o.grip = b[1]?.value || 0; const slot = slotOf(o); o.trg.position.set(0, -.002 , -.03 + o.trig * .012); o.trg.material.color.set(C.p[S.players === 1 ? 0 : slot]);
-    const car = race?.cars.find(c => c.dr.human && (c.dr.slot === slot || S.players === 1)), cue = car && car.dr.assist !== 'off' ? car.cue : 0; o.led.material.color.set(cue === 2 ? '#ff2a1c' : cue === 1 ? '#ffb000' : '#1d4a3a');
-    const press = !!(b[5]?.pressed || b[4]?.pressed); if (press && !o.btn && race) screen === 'race' ? pause() : screen === 'pause' && resume(); o.btn = press;
+    const car = race?.cars.find(c => c.dr.human && (c.dr.slot === slot || S.players === 1)), cue = car && car.dr.assist !== 'off' ? car.cue : 0; o.led.material.color.set(cue === 3 ? '#2fd06a' : cue === 2 ? '#ff2a1c' : cue === 1 ? '#ffb000' : '#1d4a3a');
+    const tvb = !!b[4]?.pressed; if (tvb && !o.tb) { const l = ['', 'inne', 'bak']; S.tv = l[(l.indexOf(S.tv) + 1) % 3]; save(); ui.dirty = true; } o.tb = tvb; const press = !!b[5]?.pressed; if (press && !o.btn && race) screen === 'race' ? pause() : screen === 'pause' && resume(); o.btn = press;
     if (b[3]?.pressed && !o.sc) { aligned = false; settle = 5; } o.sc = !!b[3]?.pressed; // tryck in styrspaken: ställ om mitt för bordet
     const ax = gp.axes[2] ?? 0, ay = gp.axes[3] ?? 0, st = Math.abs(ax) > .6 || Math.abs(ay) > .75; if (st && !o.stick) { if (Math.abs(ax) > .6) seatT += Math.sign(ax) * Math.PI / 6; else lift = clamp(lift - Math.sign(ay) * .08, -.4, .9); } o.stick = st;
     o.ray.visible = menu; o.dot.visible = false; if (menu) { M4.extractRotation(o.c.matrixWorld); ray.ray.origin.setFromMatrixPosition(o.c.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(M4); const h = ray.intersectObject(ui.mesh)[0]; o.uv = h?.uv; o.ray.scale.z = h ? h.distance : 1.5; if (h) { o.dot.visible = true; o.dot.position.copy(h.point); } }
@@ -166,8 +169,33 @@ function pads(dt) {
 }
 function inputs() {
   const v = [[0, 0], [0, 0]], put = (s, t, b) => { v[s][0] = Math.max(v[s][0], t); v[s][1] = Math.max(v[s][1], b); }, dz = x => x < .04 ? 0 : x; for (const o of ctr) if (o.src) put(S.players === 1 ? 0 : slotOf(o), dz(o.trig), dz(o.grip));
-  put(0, keys.KeyW ? 1 : 0, keys.KeyS ? 1 : 0); put(S.players === 1 ? 0 : 1, keys.ArrowUp ? 1 : 0, keys.ArrowDown ? 1 : 0); if (!inXR()) [...(navigator.getGamepads?.() || [])].filter(Boolean).slice(0, 2).forEach((g, i) => put(S.players === 1 ? 0 : i, g.buttons[7]?.value || 0, g.buttons[6]?.value || 0));
+  put(0, keys.KeyW ? 1 : 0, keys.KeyS ? 1 : 0); pad.forEach((p, i) => put(S.players === 1 ? 0 : i, p[0], p[1])); put(S.players === 1 ? 0 : 1, keys.ArrowUp ? 1 : 0, keys.ArrowDown ? 1 : 0); if (!inXR()) [...(navigator.getGamepads?.() || [])].filter(Boolean).slice(0, 2).forEach((g, i) => put(S.players === 1 ? 0 : i, g.buttons[7]?.value || 0, g.buttons[6]?.value || 0));
   return race.cars.map(c => c.dr.human ? v[c.dr.slot] : [0, 0]);
+}
+
+// ---------- Pekskärm: glidande gas och broms, platt meny på små skärmar ----------
+const pad = [[0, 0], [0, 0]];
+for (const el of document.querySelectorAll('.pad')) {
+  const i = +el.dataset.p, k = +el.dataset.k, fill = el.querySelector('i'); let id = null;
+  const set = v => { pad[i][k] = v; fill.style.transform = `scaleY(${v})`; }, at = e => { const r = el.getBoundingClientRect(); set(clamp(.25 + .75 * (r.bottom - r.height * .12 - e.clientY) / (r.height * .7), .12, 1)); };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); if (id !== null) return; id = e.pointerId; el.setPointerCapture(id); snd.init(); at(e); }); el.addEventListener('pointermove', e => { if (e.pointerId === id) at(e); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, e => { if (e.pointerId === id) { id = null; set(0); } }); el.addEventListener('contextmenu', e => e.preventDefault());
+}
+document.addEventListener('touchmove', e => { if ($('start').hidden) e.preventDefault(); }, { passive: false }); for (const t of ['gesturestart', 'dblclick']) document.addEventListener(t, e => e.preventDefault());
+$('flat').append(ui.cv); ui.cv.addEventListener('pointerdown', e => { const r = ui.cv.getBoundingClientRect(); snd.init(); ui.point({ x: (e.clientX - r.left) / r.width, y: 1 - (e.clientY - r.top) / r.height }); ui.render(); if (ui.click()) snd.ev({ t: 'click' }); ui.point(null); });
+const nextCam = () => { const l = Object.keys(CAMS); S.cam = l[(l.indexOf(S.cam) + 1) % l.length]; save(); }; $('vy').onclick = e => { nextCam(); e.currentTarget.blur(); }; $('pa').onclick = e => { pause(); e.currentTarget.blur(); };
+const set = (id, k, v) => { const e = $(id); if (e[k] !== v) e[k] = v; };
+function overlay() { // allt som ligger ovanpå 3D-bilden när man inte har headsetet på
+  const on = $('start').hidden && !inXR(), rc = on && screen === 'race' && !!race, menu = on && screen !== 'race'; set('flat', 'hidden', !(menu && flat())); set('tools', 'hidden', !rc); set('pads', 'hidden', !(rc && touch)); $('pads').dataset.n = S.players; const near = rc && (S.cam !== 'bana' || flat()); set('bar', 'hidden', !near); hud.mesh.visible &&= !near; let k = 0, off = false;
+  if (rc) { const c = race.cars.find(q => q.dr.human), lead = race.order()[0] === c, n = race.cars.length; set('vy', 'textContent', 'Vy: ' + CAMS[S.cam]); set('barp', 'textContent', phase === 'count' ? 'Gör dig redo' : c.finish ? 'I mål!' : n < 2 ? clock(race.time) : lead ? `${c.dr.name} leder` : `${c.dr.name} ligger tvåa`); set('barl', 'textContent', `Varv ${Math.min(S.laps, c.laps + 1)}/${S.laps}` + (n > 1 && phase !== 'count' ? `, ${lead ? '+' : '–'}${tm(race.gap()).replace('–', '0,00')} s` : '')); $('bar').classList.toggle('lead', lead && n > 1 && phase !== 'count'); if (near && !c.finish) { off = c.state === 'off'; k = c.dr.assist === 'signal' ? c.cue : 0; } }
+  set('cue', 'hidden', !k && !off); if (k || off) { set('cue', 'className', off ? 'off' : 'k' + k); set('cue', 'textContent', off ? 'Av banan!' : ['', 'SLÄPP', 'BROMSA', 'GASA'][k]); }
+}
+
+// ---------- Tv:n i rummet (i headsetet) ----------
+const tvRT = new THREE.WebGLRenderTarget(640, 360, { type: THREE.HalfFloatType, samples: 2 }), tvCam = new THREE.PerspectiveCamera(60, 16 / 9, .02, 130), tvView = new CarView(stage), tvG = new THREE.Group(), tvM = new THREE.Mesh(new THREE.PlaneGeometry(1.12, .63), new THREE.MeshBasicMaterial({ map: tvRT.texture })); { const b = new Builder({ m: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35 }) }); b.rbox('m', '#111316', 1.2, .71, .05, .02, 0, 0, -.031); tvG.add(b.build(), tvM); } tvG.position.set(-1.62, 1.66, .3); tvG.rotation.y = .5; uiRoot.add(tvG); let tvN = 0;
+function drawTV(dt) {
+  tvG.visible = inXR() && !!S.tv && !!race && screen === 'race'; if (!tvG.visible) return; tvN++; if (tvN % 3) return; const i = race.cars.findIndex(c => c.dr.human), hide = [uiRoot, ...ctr.flatMap(o => [o.c, o.g])], was = hide.map(o => o.visible); hide.forEach(o => o.visible = false);
+  const back = tvView.apply(tvCam, i, race.cars[i], S.tv, dt * 3), t = R.getRenderTarget(), auto = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; R.xr.enabled = false; R.setRenderTarget(tvRT); R.clear(); R.render(scene, tvCam); R.xr.enabled = true; R.setRenderTarget(t); R.shadowMap.autoUpdate = auto; back(); hide.forEach((o, n) => o.visible = was[n]);
 }
 
 // ---------- Mus och tangenter på datorn ----------
@@ -175,7 +203,7 @@ let yaw = 0, pitch = 0, zoom = 1, drag = null; const mp = new THREE.Vector2();
 const mouse = e => { const r = $('c').getBoundingClientRect(); mp.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(mp, cam); return ui.mesh.visible ? ray.intersectObject(ui.mesh)[0]?.uv : null; };
 $('c').addEventListener('pointermove', e => { if (inXR()) return; if (drag) { yaw = clamp(yaw - (e.clientX - drag.x) * .004, -3.2, 3.2); pitch = clamp(pitch + (e.clientY - drag.y) * .003, -.45, .7); drag = { x: e.clientX, y: e.clientY }; return; } $('c').style.cursor = ui.point(mouse(e)) ? 'pointer' : 'grab'; });
 $('c').addEventListener('pointerdown', e => { if (inXR()) return; snd.init(); const uv = mouse(e); if (uv) { ui.point(uv); ui.render(); if (ui.click()) { snd.ev({ t: 'click' }); if (e.pointerType !== 'mouse') ui.point(null); return; } } drag = { x: e.clientX, y: e.clientY }; $('c').setPointerCapture(e.pointerId); }); addEventListener('pointerup', () => drag = null); $('c').addEventListener('wheel', e => { zoom = clamp(zoom + e.deltaY * .0006, .55, 1.35); e.preventDefault(); }, { passive: false });
-addEventListener('keydown', e => { if (!$('start').hidden) return; keys[e.code] = true; if (/Arrow|Space/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'KeyP' || e.code === 'Escape') { if (screen === 'race') pause(); else if (screen === 'pause') resume(); } }); addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('keydown', e => { if (!$('start').hidden) return; keys[e.code] = true; if (/Arrow|Space/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'KeyV' && screen === 'race') nextCam(); if (e.code === 'KeyP' || e.code === 'Escape') { if (screen === 'race') pause(); else if (screen === 'pause') resume(); } }); addEventListener('keyup', e => keys[e.code] = false); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 // ---------- Skärmen för spelare två ----------
 let host = null, setupVer = 1, netT = 0, boardMsg = null;
@@ -183,7 +211,7 @@ function openHost() { if (host) return; host = new Host(S.code, { msg: (m, reply
 const setup = () => ({ t: 'setup', v: setupVer, env: S.env, night: S.night, def: stage.def, laps: S.laps, two: S.players > 1, cars: race ? race.cars.map(c => ({ id: c.dr.car.id, color: c.dr.color, num: c.dr.human ? c.dr.slot + 1 : 7, name: c.dr.name, slot: c.dr.human ? c.dr.slot : -1, assist: c.dr.assist, side: c.side })) : [], title: champ ? `${MODES[champ.mode].name}: ${champ.title}` : 'Snabblopp', board: boardMsg });
 function netBoard() { boardMsg = screen === 'home' ? null : { title: screen === 'result' ? (result.rows.length > 1 ? `${result.rows[0].name} vinner!` : 'I mål!') : `${champ?.champion?.name || ''} vinner!`, rows: champ && champ.mode !== 'cup' ? champ.standings().map(d => [d.name, d.pts + ' p', d.human ? d.slot : -1]) : (result?.rows || []).map(r => [r.name, r.dnf ? 'ej i mål' : clock(r.time), r.slot]) }; setupVer++; }
 const r3 = v => Math.round(v * 1000) / 1000;
-function netSend(dt) { if (!host) return; netT += dt; if (netT < (race ? 1 / 30 : .5)) return; netT = 0; host.send({ t: 's', v: setupVer, ph: race ? phase : 'menu', time: r3(race?.time || 0), n: cnt, gap: r3(race?.gap() || 0), lead: race ? race.cars.indexOf(race.order()[0]) : 0, c: race?.cars.map(c => [r3(c.d), r3(c.v), r3(c.slide), r3(c.slip), c.state === 'off' ? 1 : 0, r3(c.offT), c.off ? [r3(c.off.v), c.off.dir] : 0, c.brk > .1 ? 1 : 0, c.cue, c.laps, r3(c.best), r3(c.lapTimes[c.lapTimes.length - 1] || 0), r3(c.finish), r3(c.thr)]) || [] }); }
+function netSend(dt) { if (!host) return; netT += dt; if (netT < (race ? 1 / 30 : .5)) return; netT = 0; host.send({ t: 's', v: setupVer, ph: race ? phase : 'menu', time: r3(race?.time || 0), n: cnt, gap: r3(race?.gap() || 0), lead: race ? race.cars.indexOf(race.order()[0]) : 0, c: race?.cars.map(c => [r3(c.d), r3(c.v), r3(c.slide), r3(c.slip), c.state === 'off' ? 1 : 0, r3(c.offT), c.off ? [r3(c.off.v), c.off.dir, r3(c.off.d)] : 0, c.brk > .1 ? 1 : 0, c.cue, c.laps, r3(c.best), r3(c.lapTimes[c.lapTimes.length - 1] || 0), r3(c.finish), r3(c.thr)]) || [] }); }
 
 // ---------- Huvudslingan ----------
 let last = 0, hudT = 0; const fps = { n: 0, t: 0, low: 0 }, H = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
@@ -194,7 +222,7 @@ function tickRace(dt) {
   const near = race.cars.length > 1 ? clamp(1 - Math.abs(race.cars[0].d - race.cars[1].d) / 2, 0, 1) : .2; stage.excite = phase === 'count' ? .5 : .3 + near * .5;
   race.cars.forEach((c, i) => {
     const m = stage.cars[i]; snd.engine(i, c.state === 'off' ? 0 : c.v, c.thr, c.state === 'off' ? 0 : c.slip, m ? m.position.x / 1.6 : 0); if (!c.dr.human) return; const s = c.dr.slot;
-    if (c.state === 'run' && !c.finish) { c.bz = (c.bz || 0) - dt; if (c.bz <= 0) { c.bz = .05; if (c.slip > .9) buzz(s, clamp((c.slip - .8) * 1.4, .15, 1), 55); else if (c.dr.assist === 'signal' && c.cue) buzz(s, c.cue === 2 ? .8 : .35, 45); else if (c.v > .2) buzz(s, .03 + c.v * .025, 50); } }
+    if (c.state === 'run' && !c.finish) { c.bz = (c.bz || 0) - dt; if (c.bz <= 0) { c.bz = .05; if (c.slip > .9) buzz(s, clamp((c.slip - .8) * 1.4, .15, 1), 55); else if (c.dr.assist === 'signal' && c.cue) buzz(s, c.cue > 1 ? .8 : .35, 45); else if (c.v > .2) buzz(s, .03 + c.v * .025, 50); } }
     if (c.dr.assist === 'signal' && c.cue !== lastCue[i]) { if (c.cue > lastCue[i]) snd.ev({ t: 'cue' + c.cue }); lastCue[i] = c.cue; }
   });
   for (const e of race.events.splice(0)) { snd.ev(e); const c = race.cars[e.i]; if (e.t === 'off') { stage.excite = 1; if (c.dr.human) buzz(c.dr.slot, 1, 350); } if (e.t === 'finish' && c.dr.human) buzz(c.dr.slot, .7, 400); if (e.t === 'finish' && race.order()[0] === c) for (let k = 0; k < 4; k++) setTimeout(() => stage.puff((Math.random() - .5) * 2, .5 + Math.random() * .4, (Math.random() - .5), 20, ['#ffc21a', '#ff3d9a', '#35c6ff', '#7be0a0'][k], 1.1), k * 260); hud.dirty = true; }
@@ -204,24 +232,26 @@ function tickRace(dt) {
 }
 function place(dt) { // var spelaren och panelerna står
   seat += (seatT - seat) * Math.min(1, dt * 7); const sx = Math.sin(seat), sz = Math.cos(seat), el = (a, b) => [sx * a, sz * b]; const [px, pz] = el(2.1, 1.38); uiRoot.position.set(-px * .98, 0, -pz * .98); uiRoot.rotation.y = seat;
-  const menu = screen !== 'race'; ui.mesh.visible = menu && $('start').hidden; const big = inXR() ? 1.25 : 1.5; ui.mesh.scale.setScalar(big); ui.mesh.position.y = inXR() ? 1.86 : 1.98; hud.mesh.visible = !menu; ui.mesh.rotation.x = -.04; hud.mesh.rotation.x = -.02;
+  const menu = screen !== 'race'; ui.mesh.visible = menu && $('start').hidden && !flat(); const big = inXR() ? 1.25 : 1.5; ui.mesh.scale.setScalar(big); ui.mesh.position.y = inXR() ? 1.86 : 1.98; hud.mesh.visible = !menu; ui.mesh.rotation.x = -.04; hud.mesh.rotation.x = -.02;
   if (inXR()) { if (!aligned) { cam.getWorldPosition(H); if (++settle > 6) { E.setFromQuaternion(cam.quaternion, 'YXZ'); rig.userData.yaw = -E.y; rig.userData.off = new THREE.Vector3(cam.position.x, 0, cam.position.z).applyAxisAngle(new THREE.Vector3(0, 1, 0), -E.y); aligned = true; } } if (aligned) { const o = H.copy(rig.userData.off).applyAxisAngle(THREE.Object3D.DEFAULT_UP, seat); rig.rotation.y = rig.userData.yaw + seat; rig.position.set(px * 1.05 - o.x, lift, pz * 1.1 - o.z); } }
-  else { const a = cam.aspect, wide = Math.max(1, 1.45 / a), d = 2.95 * zoom * (a < 1 ? 1.25 : 1), ang = seat + yaw, e = .3 + pitch, tY = menu ? 1.52 : 1.1, k = Math.min(1, dt * 5); view.y += (tY - view.y) * k; view.z += ((menu ? -.75 : -.35) - view.z) * k; const tx = Math.sin(ang) * view.z, tz = Math.cos(ang) * view.z; rig.rotation.set(0, 0, 0); rig.position.set(0, 0, 0); cam.position.set(tx + Math.sin(ang) * Math.cos(e) * d, Math.max(.3, view.y + Math.sin(e) * d * (menu ? .55 : 1)), tz + Math.cos(ang) * Math.cos(e) * d); cam.lookAt(tx, view.y, tz); const f = 2 * Math.atan(Math.tan(27 * Math.PI / 180) * wide) * 180 / Math.PI; if (Math.abs(f - cam.fov) > .1) { cam.fov = f; cam.updateProjectionMatrix(); } if (screen === 'cars') cam.updateMatrixWorld(); }
+  else { const a = cam.aspect, wide = Math.max(1, 1.45 / a), d = 2.95 * zoom * (touch && !menu && a > 1 ? .84 : 1) * (a < 1 ? 1.25 : 1), ang = seat + yaw, e = .3 + pitch, tY = menu ? 1.52 : 1.1, k = Math.min(1, dt * 5); view.y += (tY - view.y) * k; view.z += ((menu ? -.75 : -.35) - view.z) * k; const tx = Math.sin(ang) * view.z, tz = Math.cos(ang) * view.z; rig.rotation.set(0, 0, 0); rig.position.set(0, 0, 0); cam.position.set(tx + Math.sin(ang) * Math.cos(e) * d, Math.max(.3, view.y + Math.sin(e) * d * (menu ? .55 : 1)), tz + Math.cos(ang) * Math.cos(e) * d); cam.lookAt(tx, view.y, tz); const f = 2 * Math.atan(Math.tan(27 * Math.PI / 180) * wide) * 180 / Math.PI; if (Math.abs(f - cam.fov) > .1) { cam.fov = f; cam.updateProjectionMatrix(); } if (screen === 'cars') cam.updateMatrixWorld(); }
 }
-const view = { y: 1.28, z: -.75 };
+const view = { y: 1.28, z: -.75 }, view3 = new CarView(stage); let far = false;
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; if (inXR()) { fps.t += dt; fps.n++; if (fps.t > 4) { if (fps.n / fps.t < 62) R.xr.setFoveation(1); fps.t = fps.n = 0; } }
+  const real = (now - last) / 1000 || .016, dt = Math.min(.05, real); last = now; // Hinner enheten inte med sänks detaljerna ett steg i taget
+  fps.t += real; if (race && phase === 'race') fps.n++; else fps.t = fps.n = 0; if (fps.t > 3) { const want = inXR() ? (R.xr.getSession()?.frameRate || 72) * .87 : 45; if (fps.n / fps.t < want && stage.q > 0) { stage.quality(stage.q - 1); if (inXR()) R.xr.setFoveation(1); } fps.t = fps.n = 0; }
   pads(dt); if (race) tickRace(dt); place(dt);
   const st = race ? race.cars : screen === 'build' ? [] : grid(stage.cars); stage.update(phase === 'pause' && race ? 0 : dt, st, race ? race.cars.map(c => c.dr.human && c.dr.assist === 'signal') : []);
   if (!race && screen === 'cars') stage.cars.forEach((m, i) => { m.position.set(S.players > 1 ? (i ? .62 : -.62) : 0, .3, -.15); m.rotation.set(.12, now * .0006 + i, 0); m.scale.setScalar(4.6); m.userData.sh.visible = false; }); else if (stage.cars[0]?.scale.x > 1.1) stage.cars.forEach(m => { m.scale.setScalar(1); m.userData.sh.visible = true; });
   hudT += dt; if (hudT > .25) { hudT = 0; hud.dirty = true; if (screen === 'screen' || screen === 'match') ui.dirty = true; snd.ambient(stage.env.sound, stage.excite); } if (hud.mesh.visible) hud.render(); else ui.render();
-  netSend(dt); R.render(scene, cam);
+  netSend(dt); overlay(); drawTV(dt); let back = null; if (race && !inXR() && S.cam !== 'bana' && phase !== 'pause') { const i = Math.max(0, race.cars.findIndex(c => c.dr.human)); back = view3.apply(cam, i, race.cars[i], S.cam, dt); far = true; } else if (far) { far = false; cam.near = .05; cam.up.set(0, 1, 0); cam.fov = 1; cam.updateProjectionMatrix(); }
+  R.render(scene, cam); back?.();
 }
-const size = () => { if (inXR()) return; R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+const size = () => { if (inXR()) return; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
 R.xr.enabled = true; R.xr.setReferenceSpaceType('local-floor');
 async function enterVR() {
-  snd.init(); R.xr.setFramebufferScaleFactor(S.sharp ? 1.15 : .85); const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] }); aligned = false; settle = 0; await R.xr.setSession(s); R.xr.setFoveation(S.sharp ? .6 : 1); $('start').hidden = true; ui.dirty = true;
+  snd.init(); R.xr.setFramebufferScaleFactor([.85, 1.1, 1.25][S.q]); stage.quality(S.q); const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] }); aligned = false; settle = 0; await R.xr.setSession(s); R.xr.setFoveation([1, .7, .4][S.q]); $('start').hidden = true; ui.dirty = true;
   s.addEventListener('visibilitychange', () => { if (s.visibilityState !== 'visible') pause(); }); s.addEventListener('end', () => { pause(); aligned = false; ui.dirty = true; ctr.forEach(o => { o.ray.visible = o.dot.visible = false; }); setTimeout(() => { size(); $('start').hidden = false; }, 100); });
 }
 $('vr').onclick = () => enterVR().catch(e => { $('note').textContent = 'VR gick inte att starta: ' + e.message; });
@@ -229,5 +259,5 @@ $('pc').onclick = () => { snd.init(); $('start').hidden = true; };
 $('skarm').onsubmit = e => { e.preventDefault(); location.href = 'skarm.html?kod=' + encodeURIComponent($('kod').value.trim()); };
 if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { $('vr').disabled = !ok; $('note').textContent = ok ? '' : 'Öppna den här sidan i webbläsaren i ditt Quest 2 för att spela i VR.'; }).catch(() => {}); else $('note').textContent = window.isSecureContext ? 'Öppna den här sidan i webbläsaren i ditt Quest 2 för att spela i VR.' : 'VR kräver att sidan öppnas med https.';
 document.addEventListener('visibilitychange', () => { if (document.hidden && !inXR()) pause(); });
-preview(); if (S.players > 1) openHost(); $('load').hidden = true; $('ways').hidden = false; R.setAnimationLoop(frame);
+stage.q = S.q; preview(); if (S.players > 1) openHost(); $('load').hidden = true; $('ways').hidden = false; R.setAnimationLoop(frame);
 if (/[?&]test/.test(location.search)) window.T = { S, stage, ui, hud, ctr, cam, rig, R, go, begin, startHeat, frame, get race() { return race; }, get screen() { return screen; }, get champ() { return champ; }, get host() { return host; }, keys, set build(b) { build = b; } };

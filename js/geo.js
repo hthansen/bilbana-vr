@@ -41,7 +41,7 @@ export function loft(stations, seg = 20, sub = 5) {
   }
   const pos = [], idx = [], W = seg + 1;
   for (const s of S) for (let i = 0; i <= seg; i++) {
-    const a = Math.PI * i / seg, c = Math.cos(a), n2 = 2 / Math.max(1.4, s.r), x = Math.sign(c) * Math.pow(Math.abs(c), n2) * s.w, y = s.y0 + Math.pow(Math.sin(a), n2) * (s.y1 - s.y0);
+    const a = Math.PI * i / seg, c = Math.cos(a), n2 = 2 / Math.max(1.4, s.r), x = Math.sign(c) * Math.pow(Math.abs(c), n2) * s.w, y = s.y0 + Math.pow(Math.max(0, Math.sin(a)), n2) * (s.y1 - s.y0);
     pos.push(x, y, s.z);
   }
   for (let j = 0; j < S.length - 1; j++) for (let i = 0; i < seg; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(a, c, b, b, c, d); }

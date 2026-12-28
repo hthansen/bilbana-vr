@@ -5,14 +5,15 @@
 <title>Bilbana VR</title>
 <meta name="claude:search" content="Bilbana VR är ett bilbanespel i 3D. Man gasar och bromsar bilar som går i spår på en bana på ett bord, bygger egna banor och kör lopp, cup, grand prix och miniturnering. Tre miljöer, dag och kväll. Slot car racing game, bilbana som Scalextric.">
 <meta name="description" content="Bilbana i VR för Meta Quest 2. Bygg egna banor, välj bil och kör mot varandra.">
-<link rel="icon" href="icon.svg"><link rel="stylesheet" href="css.css?v=7662813f">
-<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","./js/audio.js":"./js/audio.js?v=7662813f","./js/cars.js":"./js/cars.js?v=7662813f","./js/champ.js":"./js/champ.js?v=7662813f","./js/env.js":"./js/env.js?v=7662813f","./js/geo.js":"./js/geo.js?v=7662813f","./js/main.js":"./js/main.js?v=7662813f","./js/net.js":"./js/net.js?v=7662813f","./js/pads.js":"./js/pads.js?v=7662813f","./js/rum.js":"./js/rum.js?v=7662813f","./js/screen.js":"./js/screen.js?v=7662813f","./js/sim.js":"./js/sim.js?v=7662813f","./js/stage.js":"./js/stage.js?v=7662813f","./js/track.js":"./js/track.js?v=7662813f","./js/trackmesh.js":"./js/trackmesh.js?v=7662813f","./js/ui.js":"./js/ui.js?v=7662813f","./js/views.js":"./js/views.js?v=7662813f"}}</script>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="css.css?v=fc75fed8">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","./js/audio.js":"./js/audio.js?v=fc75fed8","./js/cars.js":"./js/cars.js?v=fc75fed8","./js/champ.js":"./js/champ.js?v=fc75fed8","./js/env.js":"./js/env.js?v=fc75fed8","./js/geo.js":"./js/geo.js?v=fc75fed8","./js/main.js":"./js/main.js?v=fc75fed8","./js/net.js":"./js/net.js?v=fc75fed8","./js/pads.js":"./js/pads.js?v=fc75fed8","./js/rum.js":"./js/rum.js?v=fc75fed8","./js/screen.js":"./js/screen.js?v=fc75fed8","./js/sim.js":"./js/sim.js?v=fc75fed8","./js/stage.js":"./js/stage.js?v=fc75fed8","./js/track.js":"./js/track.js?v=fc75fed8","./js/trackmesh.js":"./js/trackmesh.js?v=fc75fed8","./js/ui.js":"./js/ui.js?v=fc75fed8","./js/views.js":"./js/views.js?v=fc75fed8"}}</script>
 </head>
 <body class="spel">
 <canvas id="c"></canvas>
 <div id="flat" hidden><p>Vrid skärmen på sidan så blir menyn större.</p></div>
 <div id="bar" hidden><b id="barp"></b><span id="barl"></span></div>
 <div id="cue" hidden></div>
+<div id="fel" role="alert" hidden></div>
 <div id="tools" hidden><button id="vy">Vy</button><button id="pa">Paus</button></div>
 <div id="pads" hidden>
   <div class="hand h0"><div class="pad br" data-p="0" data-k="1"><i></i><span>BROMS</span></div><div class="pad" data-p="0" data-k="0"><i></i><span>GAS</span></div></div>
@@ -29,6 +30,6 @@
   </div>
 </div></main>
 <script>addEventListener('error',e=>{const l=document.getElementById('load');if(!l.hidden)l.textContent='Något gick fel när spelet laddades: '+(e.message||'en fil saknas')})</script>
-<script type="module" src="js/main.js?v=7662813f"></script>
+<script type="module" src="js/main.js?v=fc75fed8"></script>
 </body>
 </html>

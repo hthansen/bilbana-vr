@@ -277,7 +277,7 @@ function place(dt) { // var spelaren och panelerna står
 const view = { y: 1.28, z: -.75 }, view3 = new CarView(stage); let far = false;
 function frame(now) {
   const real = (now - last) / 1000 || .016, dt = Math.min(.05, real); last = now; // Hinner enheten inte med sänks detaljerna ett steg i taget
-  fps.t += real; if (race && phase === 'race') fps.n++; else fps.t = fps.n = 0; if (fps.t > 3) { const want = inXR() ? (R.xr.getSession()?.frameRate || 72) * .87 : 45; if (fps.n / fps.t < want && stage.q > 0) { stage.quality(stage.q - 1); if (inXR()) R.xr.setFoveation(1); } fps.t = fps.n = 0; }
+  fps.t += real; if (race && phase === 'race') fps.n++; else fps.t = fps.n = 0; if (fps.t > 3) { const want = inXR() ? (R.xr.getSession()?.frameRate || 72) * .87 : 45; if (fps.n / fps.t < want && stage.q > 0) { stage.quality(stage.q - 1); if (inXR()) R.xr.setFoveation(1); } else if (fps.n / fps.t < want && !inXR() && shrink > .6) { shrink -= .2; size(); } fps.t = fps.n = 0; }
   pads(dt); if (race) tickRace(dt); place(dt);
   stage.cueK = rig.scale.x; const st = race ? race.cars : screen === 'build' ? [] : grid(stage.cars); stage.update(phase === 'pause' && race ? 0 : dt, st, race ? race.cars.map(c => c.dr.human && local(c.dr.slot) ? shown(c) : 0) : []);
   if (!race && screen === 'cars') stage.cars.forEach((m, i) => { const n = stage.cars.length, K = stage.track.k; m.position.set((i - (n - 1) / 2) * (n > 2 ? .8 : 1.24) / K, .3 / K, -.15 / K); m.rotation.set(.12, now * .0006 + i, 0); m.scale.setScalar(4.6 / K); m.userData.sh.visible = false; }); else if (stage.cars.some(m => m.scale.x > 1.1)) stage.cars.forEach(m => { m.scale.setScalar(1); m.userData.sh.visible = true; });
@@ -285,11 +285,22 @@ function frame(now) {
   prune(); netSend(dt); overlay(); drawTV(dt); let back = null; if (race && !inXR() && S.cam !== 'bana' && phase !== 'pause') { const i = Math.max(0, race.cars.findIndex(c => c.dr.human)); back = view3.apply(cam, i, race.cars[i], S.cam, dt); far = true; } else if (far) { far = false; cam.near = .05; cam.up.set(0, 1, 0); cam.fov = 1; cam.updateProjectionMatrix(); }
   R.render(scene, cam); back?.();
 }
-const size = () => { if (inXR()) return; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+// Ett fel i en enda bild får aldrig stanna spelet: three slutar rita för gott om slingan kastar ett fel
+let bad = 0; const tell = t => { $('fel').hidden = !t; $('fel').textContent = t; };
+function loop(now) {
+  if (lost) return;
+  try { frame(now); if (bad && ++good > 120) { bad = good = 0; tell(''); } } catch (e) { good = 0; bad++; if (bad === 1) console.error(e); if (bad === 5) { try { quit(); } catch {} tell('Något gick fel, så loppet avbröts: ' + e.message); } if (bad === 200) tell('Spelet har fastnat. Ladda om sidan. Felet: ' + e.message); }
+}
+// Enheten kan ta tillbaka grafikminnet, till exempel när en platta har mycket öppet. Då byggs rummet upp igen med lite mindre detaljer.
+let good = 0, lost = false; const cv = $('c');
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; pause('Grafiken startades om.'); tell('Grafiken startar om …'); setTimeout(() => { if (lost) tell('Grafiken stannade. Ladda om sidan för att fortsätta.'); }, 5000); });
+cv.addEventListener('webglcontextrestored', () => { lost = false; tell(''); shrink = Math.max(.6, shrink - .2); stage.q = Math.max(0, stage.q - 1); stage.envKey = ''; stage.setEnv(S.env, S.night); size(); ui.dirty = hud.dirty = true; last = performance.now(); });
+let shrink = 1;
+const size = () => { if (inXR()) return; R.setPixelRatio(Math.min(devicePixelRatio, 2) * shrink); R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', size); size();
 
 R.xr.enabled = true; R.xr.setReferenceSpaceType('local-floor');
 async function enterVR(rum) {
-  snd.init(); ar = rum; if (rum) S.env = 'rum'; else if (S.env === 'rum') S.env = 'gp'; save(); preview(); R.xr.setFramebufferScaleFactor([.85, 1.15, 1.35][S.q]); stage.quality(S.q); const s = await navigator.xr.requestSession(rum ? 'immersive-ar' : 'immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] }); aligned = false; settle = 0; await R.xr.setSession(s); R.xr.setFoveation([1, .7, .45][S.q]); s.updateTargetFrameRate?.(72)?.catch?.(() => {}); // 72 bilder i sekunden ger utrymme för skarpare bild $('start').hidden = true; ui.dirty = true; openHost();
+  snd.init(); ar = rum; if (rum) S.env = 'rum'; else if (S.env === 'rum') S.env = 'gp'; save(); preview(); R.xr.setFramebufferScaleFactor([.85, 1.15, 1.35][S.q]); stage.quality(S.q); const s = await navigator.xr.requestSession(rum ? 'immersive-ar' : 'immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] }); aligned = false; settle = 0; await R.xr.setSession(s); R.xr.setFoveation([1, .7, .45][S.q]); s.updateTargetFrameRate?.(72)?.catch?.(() => {}); /* 72 bilder i sekunden ger utrymme för skarpare bild */ $('start').hidden = true; ui.dirty = true; openHost();
   if (rum) R.xr.getReferenceSpace()?.addEventListener('reset', () => { if (inRoom()) { aligned = false; settle = 0; } });
   s.addEventListener('visibilitychange', () => { if (s.visibilityState !== 'visible') pause(); }); s.addEventListener('end', () => { ar = false; pause(); if (screen === 'placera') go('home'); aligned = false; ui.dirty = true; ctr.forEach(o => { o.ray.visible = o.dot.visible = false; }); setTimeout(() => { size(); $('start').hidden = false; }, 100); });
 }
@@ -299,5 +310,5 @@ $('skarm').onsubmit = e => { e.preventDefault(); location.href = 'skarm.html?kod
 navigator.xr?.isSessionSupported('immersive-ar').then(ok => { $('rum').hidden = !ok; }).catch(() => {});
 if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { $('vr').disabled = !ok; $('note').textContent = ok ? '' : 'Öppna den här sidan i webbläsaren i ditt Quest 2 för att spela i VR.'; }).catch(() => {}); else $('note').textContent = window.isSecureContext ? 'Öppna den här sidan i webbläsaren i ditt Quest 2 för att spela i VR.' : 'VR kräver att sidan öppnas med https.';
 document.addEventListener('visibilitychange', () => { if (document.hidden && !inXR()) pause(); });
-stage.q = S.q; preview(); if (S.players > 1) openHost(); $('load').hidden = true; $('ways').hidden = false; R.setAnimationLoop(frame);
+stage.q = S.q; preview(); if (S.players > 1) openHost(); $('load').hidden = true; $('ways').hidden = false; R.setAnimationLoop(loop);
 if (/[?&]test/.test(location.search)) window.T = { room, scene, S, stage, ui, hud, ctr, cam, rig, R, go, begin, startHeat, frame, get race() { return race; }, get screen() { return screen; }, get champ() { return champ; }, get host() { return host; }, remote, preview, setPlayers, keys, get build() { return build; }, set build(b) { build = b; } };

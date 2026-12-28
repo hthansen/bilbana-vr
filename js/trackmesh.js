@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { Builder, canvasTex, lit, rng, mat4 } from './geo.js';
 import { LANE, LINE, SIDES, PIECES } from './track.js';
 export const DECK = .009; // vägbanans höjd över bordet
-const asphalt = canvasTex(256, 256, (g, w, h) => {
+const asphalt = canvasTex(512, 512, (g, w, h) => {
   g.fillStyle = '#8d8f92'; g.fillRect(0, 0, w, h); const r = rng(3);
-  for (let i = 0; i < 9000; i++) { const v = 95 + r() * 110 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},.5)`; g.fillRect(r() * w, r() * h, 1 + r() * 1.6, 1 + r() * 1.6); }
-}, { rep: true });
+  for (let i = 0; i < 40; i++) { const x = r() * w, y = r() * h, q = 30 + r() * 80, v = r() < .5 ? '40,42,46' : '190,190,188'; for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const l = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, q); l.addColorStop(0, `rgba(${v},.13)`); l.addColorStop(1, `rgba(${v},0)`); g.fillStyle = l; g.fillRect(x + dx - q, y + dy - q, q * 2, q * 2); } }
+  for (let i = 0; i < 30000; i++) { const v = 95 + r() * 110 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},.5)`; g.fillRect(r() * w, r() * h, 1 + r() * 1.7, 1 + r() * 1.7); }
+  for (let i = 0; i < 1500; i++) { g.fillStyle = r() < .6 ? 'rgba(235,235,230,.55)' : 'rgba(25,26,30,.6)'; g.beginPath(); g.arc(r() * w, r() * h, .7 + r() * 1.3, 0, 7); g.fill(); }
+}, { rep: true, aniso: 8 });
 const bump = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); const r = rng(5); for (let i = 0; i < 7000; i++) { const v = 60 + r() * 140 | 0; g.fillStyle = `rgba(${v},${v},${v},.7)`; g.beginPath(); g.arc(r() * w, r() * h, .8 + r() * 1.5, 0, 7); g.fill(); } }, { rep: true, srgb: false });
 const aoTex = canvasTex(4, 64, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, 'rgba(0,0,0,.62)'); l.addColorStop(.35, 'rgba(0,0,0,.24)'); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
 const aoMat = new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false, side: THREE.DoubleSide });

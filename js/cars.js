@@ -131,9 +131,14 @@ const BUILD = {
 const blob = canvasTex(64, 128, (g, w, h) => { g.filter = 'blur(7px)'; g.fillStyle = '#000'; g.fillRect(13, 13, w - 26, h - 26); });
 const glowTex = canvasTex(64, 64, (g, w) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
 
+// Inbakad skugga: mörkare nedåt och på undersidor, som om bilen stod nära vägen
+function shadeBody(g) {
+  const st = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+  for (const m of g.children) if (/lack|matt|metall/.test(m.name)) { const { position: p, normal: n, color: c } = m.geometry.attributes; for (let i = 0; i < p.count; i++) { const k = (.42 + .58 * st(.1, 2, p.getY(i))) * (.62 + .38 * st(-.9, .25, n.getY(i))); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); } }
+}
 export function makeCar(id, color, num = 1) {
   const spec = CARS.find(c => c.id === id) || CARS[0], M = {
-    lack: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .42, metalness: .3, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.35 }), matt: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }),
+    lack: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .36, metalness: .35, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.5 }), matt: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }),
     metall: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .55 }), glas: new THREE.MeshStandardMaterial({ color: '#0b1116', roughness: .06, metalness: .4, envMapIntensity: 1.6, side: THREE.DoubleSide }),
     fram: new THREE.MeshBasicMaterial({ color: '#c9d0d6' }), bak: new THREE.MeshBasicMaterial({ color: '#7a120d' }), sken: new THREE.MeshBasicMaterial({ vertexColors: true }), bla: new THREE.MeshBasicMaterial({ color: '#1a3fae' }), bla2: new THREE.MeshBasicMaterial({ color: '#1a3fae' }),
   };
@@ -141,7 +146,7 @@ export function makeCar(id, color, num = 1) {
   M.nr = new THREE.MeshStandardMaterial({ map: nt, transparent: true, roughness: .4, polygonOffset: true, polygonOffsetFactor: -2 });
   const p = new THREE.CircleGeometry(n.s / 1.6, 20);
   if (n.side) for (const s of [1, -1]) b.add('nr', p, '#fff', mat4(s * (n.side + .03), n.y, n.z, 0, s * Math.PI / 2)); else b.add('nr', p, '#fff', mat4(0, n.y + .42, n.z, n.rx, Math.PI));
-  const body = b.build(), root = new THREE.Group(), tilt = new THREE.Group(); body.scale.setScalar(.0092); tilt.add(body); root.add(tilt);
+  const body = b.build(); shadeBody(body); const root = new THREE.Group(), tilt = new THREE.Group(); body.scale.setScalar(.0092); tilt.add(body); root.add(tilt);
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(.075, .165), new THREE.MeshBasicMaterial({ map: blob, transparent: true, opacity: .55, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = .0012; sh.renderOrder = 1; root.add(sh);
   const glow = (c, x, y, z, s) => { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: c, ...SKEN, depthWrite: false, transparent: true })); g.position.set(x, y, z); g.scale.setScalar(s); g.visible = false; tilt.add(g); return g; };
   const front = [glow('#fff1cf', .014, .016, .07, .05), glow('#fff1cf', -.014, .016, .07, .05)], rear = glow('#ff2a10', 0, .018, -.07, .06);

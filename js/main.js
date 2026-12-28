@@ -289,7 +289,7 @@ const size = () => { if (inXR()) return; R.setPixelRatio(Math.min(devicePixelRat
 
 R.xr.enabled = true; R.xr.setReferenceSpaceType('local-floor');
 async function enterVR(rum) {
-  snd.init(); ar = rum; if (rum) S.env = 'rum'; else if (S.env === 'rum') S.env = 'gp'; save(); preview(); R.xr.setFramebufferScaleFactor([.85, 1.1, 1.25][S.q]); stage.quality(S.q); const s = await navigator.xr.requestSession(rum ? 'immersive-ar' : 'immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] }); aligned = false; settle = 0; await R.xr.setSession(s); R.xr.setFoveation([1, .7, .4][S.q]); $('start').hidden = true; ui.dirty = true; openHost();
+  snd.init(); ar = rum; if (rum) S.env = 'rum'; else if (S.env === 'rum') S.env = 'gp'; save(); preview(); R.xr.setFramebufferScaleFactor([.85, 1.15, 1.35][S.q]); stage.quality(S.q); const s = await navigator.xr.requestSession(rum ? 'immersive-ar' : 'immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] }); aligned = false; settle = 0; await R.xr.setSession(s); R.xr.setFoveation([1, .7, .45][S.q]); s.updateTargetFrameRate?.(72)?.catch?.(() => {}); // 72 bilder i sekunden ger utrymme för skarpare bild $('start').hidden = true; ui.dirty = true; openHost();
   if (rum) R.xr.getReferenceSpace()?.addEventListener('reset', () => { if (inRoom()) { aligned = false; settle = 0; } });
   s.addEventListener('visibilitychange', () => { if (s.visibilityState !== 'visible') pause(); }); s.addEventListener('end', () => { ar = false; pause(); if (screen === 'placera') go('home'); aligned = false; ui.dirty = true; ctr.forEach(o => { o.ray.visible = o.dot.visible = false; }); setTimeout(() => { size(); $('start').hidden = false; }, 100); });
 }

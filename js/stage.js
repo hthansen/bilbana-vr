@@ -27,8 +27,11 @@ export class Stage {
     if (this.envKey === id + night) return; this.envKey = id + night; this.env?.dispose(); this.night = night; this.envId = id;
     const e = this.env = buildEnv(id, night); this.scene.add(e.G); this.renderer.toneMappingExposure = e.exp;
     this.sun.color.set(e.sun[0]); this.sun.intensity = e.sun[1]; this.sun.position.set(e.sun[2], e.sun[3], e.sun[4]); this.hemi.color.set(e.hemi[0]); this.hemi.groundColor.set(e.hemi[1]); this.hemi.intensity = e.hemi[2];
-    this.scene.environment = null; this.board.visible = false; const old = this.envRT; this.envRT = this.pm.fromScene(this.scene, .015, .1, 80, { size: 256, position: new THREE.Vector3(0, 1.05, 0) }); old?.dispose(); this.board.visible = true;
-    this.scene.environment = this.envRT.texture; this.scene.environmentIntensity = night ? .75 : .6;
+    // Ljusramper som bara syns i reflexerna, så att lacken får tydliga blänk
+    const soft = new THREE.Group(), lj = (w, h, x, y, z, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(night ? '#cfdcff' : '#fff6e6').multiplyScalar(k * (night ? .45 : 1)), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 1.05, 0); soft.add(m); };
+    lj(3.4, .5, 0, 3.3, .9, 9); lj(3.4, .35, 0, 3.2, -1.1, 7); lj(.4, 2.2, 2.6, 2.1, .4, 5); lj(.4, 2.2, -2.6, 2.1, -.3, 5); this.scene.add(soft);
+    this.scene.environment = null; this.board.visible = false; const old = this.envRT; this.envRT = this.pm.fromScene(this.scene, .015, .1, 80, { size: 256, position: new THREE.Vector3(0, 1.05, 0) }); old?.dispose(); this.board.visible = true; soft.removeFromParent(); soft.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); });
+    this.scene.environment = this.envRT.texture; this.scene.environmentIntensity = night ? .75 : .7;
     if (this.def) { const d = this.def; this.def = null; this.setTrack(d); }
   }
   setTrack(def) {

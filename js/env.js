@@ -70,12 +70,28 @@ function tableLegs(b, mat, col, ap) { for (const x of [-1, 1]) for (const z of [
 
 function gp(night) {
   const G = new THREE.Group(), r = rng(21), up = [];
-  const M = { gräs: lam({ map: noise('#5e9a3f', .34, 12000, 256, 5) }), mark: lam({ map: noise('#8c8f93', .25) }), bas: lam({}), färg: std({ roughness: .5 }), skylt: lam({ map: board(['VARVET', 'SLADD & CO', 'GASOLIN', 'KURVA', 'TURBO TAGE'], ['#d3222a', '#f4f4f0', '#ffc21a', '#123a7a', '#1d1f23'], ['#fff', '#d3222a', '#151515', '#fff', '#ffc21a'], 1024, 48) }), glow: glow(), tak: new THREE.MeshBasicMaterial({ color: night ? '#2c3350' : '#aeb6be' }) };
+  const M = { gräs: lam({ map: noise('#5e9a3f', .34, 12000, 256, 5) }), plan: lam({ map: canvasTex(2048, 1312, (g, w, h) => { // klippt gräs med ränder, slitna fläckar och fina strån
+    const q = rng(4); for (let i = 0; i < 14; i++) { g.fillStyle = i & 1 ? '#66a544' : '#548d38'; g.fillRect(i * w / 14, 0, w / 14 + 1, h); }
+    for (let i = 0; i < 130; i++) { const x = q() * w, y = q() * h, s = 50 + q() * 170, c = ['120,150,60', '40,92,34', '150,150,80'][q() * 3 | 0], l = g.createRadialGradient(x, y, 0, x, y, s); l.addColorStop(0, `rgba(${c},.22)`); l.addColorStop(1, `rgba(${c},0)`); g.fillStyle = l; g.fillRect(x - s, y - s, s * 2, s * 2); }
+    for (let i = 0; i < 90000; i++) { g.fillStyle = ['rgba(30,70,22,.4)', 'rgba(160,205,96,.32)', 'rgba(70,120,40,.4)'][q() * 3 | 0]; g.fillRect(q() * w, q() * h, 1 + q(), 2 + q() * 5); }
+  }, { aniso: 8 }) }), mark: lam({ map: canvasTex(512, 512, (g, w, h) => { // betongplattor med fogar, fläckar och däckspår
+    const q = rng(6); g.fillStyle = '#92959a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(${q() < .5 ? '0,0,0' : '255,255,255'},.05)`; g.fillRect((i & 1) * 256, (i >> 1) * 256, 256, 256); }
+    for (let i = 0; i < 14000; i++) { const d = (q() - .5) * .3; g.fillStyle = d > 0 ? `rgba(255,255,255,${d})` : `rgba(0,0,0,${-d})`; g.fillRect(q() * w, q() * h, 1.5, 1.5); }
+    g.strokeStyle = 'rgba(40,42,48,.55)'; g.lineWidth = 3; for (const k of [0, 256]) { g.beginPath(); g.moveTo(k + 1, 0); g.lineTo(k + 1, h); g.moveTo(0, k + 1); g.lineTo(w, k + 1); g.stroke(); }
+    g.strokeStyle = 'rgba(20,20,24,.16)'; g.lineWidth = 9; for (const o of [0, 34]) { g.beginPath(); g.moveTo(60 + o, 40); g.bezierCurveTo(120 + o, 200, 260 + o, 260, 330 + o, 470); g.stroke(); }
+  }, { rep: true, aniso: 8 }) }), bas: lam({}), färg: std({ roughness: .5 }), skylt: lam({ map: board(['VARVET', 'SLADD & CO', 'GASOLIN', 'KURVA', 'TURBO TAGE'], ['#d3222a', '#f4f4f0', '#ffc21a', '#123a7a', '#1d1f23'], ['#fff', '#d3222a', '#151515', '#fff', '#ffc21a'], 1024, 48) }), glow: glow(), tak: new THREE.MeshBasicMaterial({ color: night ? '#2c3350' : '#aeb6be' }) };
   const b = new Builder(M);
-  b.tex('mark', 60, 60, 0, 0, 0, 0, -Math.PI / 2, 2, '#ffffff'); b.tex('gräs', 60, 24, 0, .004, -22, 0, -Math.PI / 2, 1.5);
+  b.tex('mark', 60, 60, 0, 0, 0, 0, -Math.PI / 2, 4, '#ffffff'); b.tex('gräs', 60, 24, 0, .004, -22, 0, -Math.PI / 2, 1.5);
   // Plattformen som banan ligger på
   b.rbox('färg', '#e8eaec', TW + .12, .1, TD + .12, .03, 0, TABLE - .056, 0); b.box('färg', '#c3222a', TW + .06, .16, TD + .06, 0, TABLE - .19, 0); b.box('färg', '#23272c', TW - .3, TABLE - .26, TD - .3, 0, (TABLE - .26) / 2, 0);
-  b.tex('gräs', TW, TD, 0, TABLE, 0, 0, -Math.PI / 2, .7); 
+  b.tex('plan', TW, TD, 0, TABLE, 0, 0, -Math.PI / 2);
+  // Depån mellan bordet och läktarna: linjer, barriärer, däckstaplar, tält och teambilar
+  for (const s of [-1, 1]) { b.box('färg', '#f4f4f0', 15, .004, .1, 0, .006, s * 3.1); b.box('färg', '#ffc21a', 15, .004, .06, 0, .006, s * 3.32); }
+  for (let i = 0; i < 9; i++) b.box('färg', '#f4f4f0', .06, .004, 1.5, -6 + i * 1.5, .006, -4.1);
+  for (let i = 0; i < 22; i++) b.rbox('färg', i & 1 ? '#f4f4f0' : '#c3222a', .66, .5, .22, .05, -7.35 + i * .7, .25, -5.6);
+  for (const [x, z] of [[-6.4, -2.4], [6.4, -2.4], [-6.6, 2.2], [6.6, 2.2]]) for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) b.add('bas', new THREE.TorusGeometry(.2, .085, 7, 16), k === 1 ? '#e8e8e4' : '#1b1c1f', mat4(x, .09 + k * .16, z + i * .58, Math.PI / 2));
+  for (const [x, c] of [[-4.7, '#1d4e9e'], [4.7, '#c3222a']]) { b.rbox('färg', c, 2.6, 1.25, 1, .08, x, 1, -4.5); b.box('färg', '#f4f4f0', 2.62, .16, 1.02, x, .85, -4.5); b.rbox('färg', '#f4f4f0', .75, 1, .96, .12, x + 1.75, .85, -4.5); b.box('färg', '#15181c', .1, .4, .8, x + 2.1, 1.08, -4.5); for (const o of [-1, -.6, 1.7]) for (const q of [-.42, .42]) b.cyl('bas', '#17181a', .21, .21, .16, x + o, .21, -4.5 + q, Math.PI / 2, 0, 16); }
+  for (const [x, c] of [[-1.9, '#ffc21a'], [1.9, '#2f9e5a']]) { b.add('färg', new THREE.ConeGeometry(1.15, .55, 4), c, mat4(x, 1.72, -4.5, 0, Math.PI / 4)); for (const p of [-.78, .78]) for (const q of [-.78, .78]) b.cyl('bas', '#d5d9dc', .025, .025, 1.46, x + p, .73, -4.5 + q, 0, 0, 8); b.rbox('färg', '#23272c', 1.1, .5, .4, .04, x, .25, -4.4); }
   // Läktare runt om, hög bakom banan och lägre på sidorna
   const crowd = [], stand = (cx, cz, ry, len, rows, y0 = .5) => {
     const base = b.base.clone(); b.base = mat4(cx, 0, cz, 0, ry);
